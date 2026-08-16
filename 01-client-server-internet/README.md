@@ -270,6 +270,12 @@ flowchart LR
 
 ## 🎥 Watch Next (Curated Playlist)
 
+- [NeetCode — 20 System Design Concepts Explained in 10 Minutes (02:52–04:41)](https://www.youtube.com/watch?v=i53Gi_K3o7I)
+- [Hello Interview — Networking Essentials for System Design Interviews](https://www.youtube.com/watch?v=SHkbPm1Wrno)
+- [Kiki's Bytes — I ACED my Technical Interviews knowing these System Design Basics](https://www.youtube.com/watch?v=FxAom29OEKE)
+
+> **Technical Reference:** [01.1-client-server-internet.md](01.1-client-server-internet.md)
+
 ---
 
 ## ⚖️ What NOT to Do, Trade-Offs & Back-of-the-Envelope Math

@@ -182,6 +182,12 @@ flowchart LR
 
 ## 🎥 Watch Next (Curated Playlist)
 
+- [Maddy Zhang — 900+ hours of Learning System Design in 9 Minutes (00:59 Statelessness)](https://www.youtube.com/watch?v=3Pusamd6BO4)
+- [Fireship — Session vs Token Authentication in 100 Seconds](https://www.youtube.com/watch?v=UBUNrFtufWo)
+- [ByteByteGo — Session Vs JWT: The Differences You May Not Know!](https://www.youtube.com/watch?v=fyTxwIa-1U0)
+
+> **Technical Reference:** [03.1-scaling-basics.md](03.1-scaling-basics.md)
+
 ---
 
 ## ⚖️ What NOT to Do, Trade-Offs & Back-of-the-Envelope Math

@@ -187,6 +187,13 @@ flowchart LR
 
 ## 🎥 Watch Next (Curated Playlist)
 
+- [NeetCode — 20 System Design Concepts Explained in 10 Minutes (04:41–07:58)](https://www.youtube.com/watch?v=i53Gi_K3o7I)
+- [TechPrep — Long Polling vs SSE vs WebSockets vs QUIC | Simply Explained](https://www.youtube.com/watch?v=3Ud6Ds2abO8)
+- [ByteByteGo — Top 3 Things You Should Know About Webhooks!](https://www.youtube.com/watch?v=x_jjhcDrISk)
+- [System Design Fundamentals 5: TCP, UDP, TLS, HTTP, WebSocket, gRPC](https://www.youtube.com/watch?v=VtbyAw4SslI)
+
+> **Technical Reference:** [02.1-requests-and-protocols.md](02.1-requests-and-protocols.md)
+
 ---
 
 ## ⚖️ What NOT to Do, Trade-Offs & Back-of-the-Envelope Math

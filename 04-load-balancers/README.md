@@ -180,6 +180,12 @@ flowchart LR
 
 ## 🎥 Watch Next (Curated Playlist)
 
+- [LearnThatStack — Stop Confusing API Gateway, Load Balancer And Reverse Proxy](https://www.youtube.com/watch?v=DVR0zvDYJgY)
+- [Hello Interview — Consistent Hashing: Easy Explanation for System Design Interviews](https://www.youtube.com/watch?v=vccwdhfqIrI)
+- [Gaurav Sen — What is CONSISTENT HASHING and Where is it used?](https://www.youtube.com/watch?v=zaRkONvyGr8)
+
+> **Technical Reference:** [04.1-load-balancers.md](04.1-load-balancers.md)
+
 ---
 
 ## ⚖️ What NOT to Do, Trade-Offs & Back-of-the-Envelope Math
