@@ -1,8 +1,10 @@
-# 📋 Module 02: Squidward's Counter & Order Chaos
+# 📋 Module 02: Squidward's Counter & Ordering Chaos
 
 ### *How Apps Speak Cleanly, Pick the Right API Style, and Push Live Updates*
 
 🐙 Hiring Squidward ➡️ 📝 Order Slips (`HTTP`) ➡️ 🙄 Reply Codes (`Status`) ➡️ 🍽️ Ordering Styles (`REST/GraphQL/gRPC`) ➡️ 📢 "Is It Ready?!" (`Polling/SSE/WS`) ➡️ 🔔 Bank Bell (`Webhooks`)
+
+---
 
 ## Chapter 1: Hiring Squidward & Taming the Ordering Chaos
 
@@ -12,9 +14,9 @@ On Squidward's very first shift, absolute chaos broke out! Customers had **zero 
 
 * One fish yelled *"Give me the menu!"*
 * Another shouted *"Make me 2 patties!"*
-* Someone else kept hitting the counter five times yelling *"ADD ONE MORE PATTY!"* (and got charged 5 times by mistake!).
+* Patrick hit a weak reef signal and slammed the **"Buy Krabby Patty"** button 5 times in a row — and got charged 5 times by mistake!
 * Bubble Bass tried to swap his entire order from scratch, while Pearl just wanted to change *only* extra kelp sauce without rebuilding her whole meal.
-* Patrick panicked and yelled *"Cancel my Coral Bits!"*
+* Someone else panicked and yelled *"Cancel my Coral Bits!"*
 
 Exhausted, Squidward hammered **5 strict Order Slip rules** onto the wooden boat counter—along with one golden safety rule: *"Some actions are safe to repeat if your voice cracks; others will accidentally charge your wallet twice!"*
 
@@ -28,8 +30,15 @@ flowchart LR
     SQ -->|"PUT (Replace all)"| A3["🔄 Replace Entire Meal Box<br/>✅ Idempotent"]
     SQ -->|"PATCH (Tiny tweak)"| A4["🥒 Change ONLY Pickles<br/>✅ Usually Idempotent"]
     SQ -->|"DELETE (Remove)"| A5["🗑️ Cancel Order #42<br/>✅ Idempotent"]
-
 ```
+
+| 💻 HTTP Verb | 🐙 Krusty Krab Action | 🔁 Idempotent? | 🧠 Plain-English Rule |
+| --- | --- | --- | --- |
+| `GET` | Look at the Galley Grub menu | **Yes ✅** | Read-only. Calling it 1 time or 100 times changes nothing in the kitchen. |
+| `POST` | Place a brand-new patty order | **No ❌** | Creates something new. Clicking "Pay" twice without protection creates 2 orders & 2 charges! |
+| `PUT` | Replace the whole meal combo | **Yes ✅** | Full overwrite. Repeating the exact same replacement leaves the exact same final meal. |
+| `PATCH` | Change just one topping | **Usually ✅** | Partial update. Saves bandwidth by sending only the single field that changed. |
+| `DELETE` | Cancel Order `#42` | **Yes ✅** | Canceling Order `#42` once or ten times ends in the exact same state: Order `#42` is gone! |
 
 ---
 
@@ -38,6 +47,27 @@ flowchart LR
 Squidward hates giving long speeches. Instead of explaining every single problem in five paragraphs, he taped a **3-Digit Reply Chart** right behind his head so customers instantly know whether *everything worked*, *the customer messed up*, or *the kitchen caught fire*!
 
 ### 🔧 Tech Review: `HTTP Status Codes`
+
+```mermaid
+flowchart TD
+    REQ["🐟 Customer Request Arrives at Counter"] --> SQ["🐙 Squidward Inspects Request"]
+    SQ --> C2["🟢 2xx Success<br/>200 OK • 201 Created"]
+    SQ --> C3["🔵 3xx Redirect / Cache<br/>301 Moved • 304 Not Modified"]
+    SQ --> C4["🟡 4xx Client Error (Your Fault!)<br/>400 Bad Input • 401 Unauth<br/>403 Forbidden • 404 Not Found • 429 Too Many"]
+    SQ --> C5["🔴 5xx Server Error (Our Fault!)<br/>500 Crash • 502 Bad Gateway<br/>503 Unavailable • 504 Timeout"]
+```
+
+| 📟 Code | 🏷️ Official Name | 🐙 What Squidward Actually Says | 🌍 Real-World Example |
+| --- | --- | --- | --- |
+| **200** | `OK` | *"Here's your menu. Now move along."* | Swiggy menu loaded successfully. |
+| **201** | `Created` | *"New Order #108 officially created!"* | New Zomato order or account created. |
+| **400** | `Bad Request` | *"Patrick, 'square circle soup' isn't valid!"* | Missing required phone number in checkout form. |
+| **401** | `Unauthorized` | *"Who even are you? Show me your ID first!"* | Expired login token — app asks you to log in again. |
+| **403** | `Forbidden` | *"I know you're Plankton! Stay out of Mr. Krabs' office!"* | Logged in, but not allowed to view Admin settings. |
+| **404** | `Not Found` | *"We don't sell Pizza here!"* | Broken product link or deleted restaurant page. |
+| **429** | `Too Many Requests` | *"Stop slamming the bell 50 times a second!"* | Rate-limited during IRCTC Tatkal or Coldplay booking. |
+| **500** | `Internal Server Error` | *"SpongeBob dropped the spatula in the fryer!"* | Unhandled backend bug/crash on the server. |
+| **503** | `Service Unavailable` | *"Kitchen's completely swamped — come back in a minute!"* | Site overloaded or temporarily under maintenance. |
 
 > **Memory Shortcut:** `2xx` = *Success!* • `3xx` = *Go look over there (Redirect)* • `4xx` = *Customer's fault!* • `5xx` = *Kitchen's fault!*
 
@@ -48,9 +78,7 @@ Squidward hates giving long speeches. Instead of explaining every single problem
 As the Krusty Krab grew smarter, Squidward and SpongeBob realized **one ordering language doesn't fit every situation**:
 
 1. **Standard Galley Grub Menu (Walk-In Fish):** Most customers just point at fixed menu items (`GET /menu/krabby-patty`, `POST /orders`). Simple, universal, works for every fish in the ocean!
-* *Catch:* If Pearl only wants to check the **calorie count** of a patty, the standard menu forces Squidward to hand her the *entire* giant nutrition poster with ingredients, prices, and allergy notes (**over-fetching**). And if she wants her order + drink + receipt, she has to make 3 separate trips to the counter (**under-fetching**).
-
-
+   * *Catch:* If Pearl only wants to check the **calorie count** of a patty, the standard menu forces Squidward to hand her the *entire* giant nutrition poster with ingredients, prices, and allergy notes (**over-fetching**). And if she wants her order + drink + receipt, she has to make 3 separate trips to the counter (**under-fetching**).
 2. **Pearl's Picky Custom Checklist:** Pearl and her cheerleader squad hate carrying extra junk! They hand Squidward **one exact checklist** at a single window: *"Give me ONLY the bun type, pickle count, and friend's seat number—nothing else!"* One trip, zero wasted paper.
 3. **Behind the Swinging Kitchen Doors (Internal Staff Tablets):** Now look *inside* the kitchen! Squidward at the register, SpongeBob at the grill, and the automated fry-o-lator don't waste time writing polite English paragraphs to each other! They talk over **wired kitchen tablets using ultra-compact binary shorthand** (`[01][#42][2xPATTY]`) where pop-ups flash on SpongeBob's tablet in under a millisecond!
 
@@ -66,8 +94,15 @@ flowchart LR
     subgraph INTERNAL["🔥 Inside the Kitchen (Staff ↔ Staff Tablets)"]
         T1["🐙 Register Tablet"] <-->|"Ultra-fast Binary<br/>Protobuf over HTTP/2"| T2["🧽 Grill Tablet (gRPC)"]
     end
-
 ```
+
+| Feature | 📋 REST (Standard Menu) | 🎯 GraphQL (Pearl's Checklist) | ⚡ gRPC (Kitchen Tablets) |
+| --- | --- | --- | --- |
+| **Data Format** | Human-readable JSON | Human-readable JSON | Compact binary (Protobuf) |
+| **Endpoints** | Many URLs (`/orders/1`, `/menu`) | One endpoint (`/graphql`) | Direct function calls (`CookPatty()`) |
+| **Superpower** | Simple, universal, easy browser/CDN caching | Zero over-fetching or under-fetching on complex UIs | Blazingly fast (5–10× smaller payloads), strict contracts, streaming |
+| **Weakness** | Can require multiple round-trips for nested screens | Harder to cache; complex queries can overload DB | Not human-readable; limited direct browser support |
+| **Real-World Use** | Public APIs (Razorpay, Swiggy, Flipkart) | Rich mobile feeds (Instagram, GitHub, Shopify) | Internal microservice-to-microservice calls (Uber, Netflix, Google) |
 
 ---
 
@@ -122,7 +157,6 @@ sequenceDiagram
         C->>S: 💬 "Leave at the pineapple gate!"
         S-->>C: 💬 "Got it, arriving in 1 min!"
     end
-
 ```
 
 ---
@@ -133,7 +167,7 @@ One last problem! Mr. Krabs starts accepting **Kelp-Card & UPI payments** via th
 
 Should Mr. Krabs keep calling the Bank every 2 seconds asking *"Did Patrick's ₹200 clear yet? Did it clear yet?!"* **No way!**
 
-**The fix:** Mr. Krabs hands the Bank his **private Captain's Office door-bell address** (`[https://krustykrab.bb/bank-bell](https://krustykrab.bb/bank-bell)`). He tells the Bank: *"Don't make me call you! The exact instant the money hits my vault, YOU ring my bell with the receipt!"*
+**The fix:** Mr. Krabs hands the Bank his **private Captain's Office door-bell address** (`https://krustykrab.bb/bank-bell`). He tells the Bank: *"Don't make me call you! The exact instant the money hits my vault, YOU ring my bell with the receipt!"*
 
 ### 🔧 Tech Review: `Webhooks`
 
@@ -149,8 +183,9 @@ sequenceDiagram
     Bank->>KK: 🔔 POST /webhooks/payment-success<br/>(Signed Receipt: Order #108 PAID!)
     KK-->>Bank: 200 OK ("Got it, thanks!")
     Note over KK: Immediately sends Order #108 to SpongeBob's grill! 🍔
-
 ```
+
+> **Anti-Plankton Webhook Rule:** Always verify the cryptographic **HMAC Webhook Signature** header — otherwise Plankton can send a fake `POST /webhooks/payment-success` to your server and eat free Krabby Patties forever!
 
 ---
 
@@ -170,27 +205,61 @@ flowchart LR
     subgraph THIRD["🏦 External Partners"]
         D["🔔 Webhooks<br/>(Bank/Payment Push Events)"]
     end
-
 ```
 
 ### 🌍 Real-World Systems Using These Exact Protocols
 
+| 🚀 Company | 🧩 Protocol Used | 💡 Why It Fits Perfectly |
+| --- | --- | --- |
+| **ChatGPT / Gemini** | `SSE (Server-Sent Events)` | Tokens stream one-way from the AI server straight onto your screen word-by-word — no full WebSocket overhead needed! |
+| **WhatsApp / Discord / Figma** | `WebSockets` | Continuous two-way real-time chat messages, typing indicators, and multiplayer cursor movements. |
+| **Razorpay / PhonePe / Stripe** | `Webhooks + REST` | Even if a user closes their browser right after paying UPI, Razorpay fires a signed Webhook so Swiggy/Flipkart still confirms the order! |
+| **Cricbuzz / Zerodha Kite** | `SSE / WebSockets` | Live ball-by-ball cricket scores and real-time stock market price ticks without refreshing the page. |
+| **Uber / Netflix (Internal)** | `gRPC` | Hundreds of internal backend services talk to each other in binary Protobuf at sub-millisecond latency. |
+
 ---
 
-## 🧭 What to Do & When to Do It
+## 🧭 What to Do & When to Do It (Decision Playbook)
+
+| 🎯 Feature You're Building | ✅ Best Choice | 💡 Why |
+| --- | --- | --- |
+| **Standard CRUD web/mobile APIs** | `REST` | Simple, universal, works smoothly with browser & CDN caching. |
+| **Complex dashboards or mobile feeds with nested data** | `GraphQL` | Lets mobile apps fetch exact fields in 1 request, saving cellular data. |
+| **High-speed service-to-service backend calls** | `gRPC` | Tiny binary payloads + HTTP/2 multiplexing = minimal latency & CPU. |
+| **AI token streaming, live order status, stock tickers** | `SSE` | One-way server push over standard HTTP with automatic reconnects! |
+| **Live chat, multiplayer editing, live driver chat** | `WebSockets` | True simultaneous two-way communication at low latency. |
+| **Reacting to 3rd-party events (payments, SMS, GitHub)** | `Webhooks` | Zero wasteful polling — always verify the webhook signature & return `200 OK` fast! |
 
 ---
 
 ## 🧪 Practice Problems: Squidward's Counter Lab
 
+### 🧪 Problem 1: The Double-Charged Krabby Patty!
+- **Scenario:** Patrick is on shaky Bikini Bottom Wi-Fi and taps *"Place Order"* (`POST /orders`). The screen freezes for 2 seconds, so he taps it again. Suddenly two identical orders get cooked and he's charged ₹500 twice! Why did this happen?
+- **Answer:** `POST` is **NOT** idempotent — every call creates a brand-new order. **Fix:** Attach a unique **Idempotency Key** (generated by the app per checkout attempt) so if the server sees the same key twice, it returns the first receipt instead of charging Patrick again!
+
+### 🧪 Problem 2: Plankton Spoofs the Bank Bell!
+- **Scenario:** Mr. Krabs builds a Webhook endpoint `POST /webhooks/payment-success`. Plankton discovers the URL and sends a fake request claiming *"Order #999 PAID!"* to steal 100 free patties! How do you stop him?
+- **Answer:** Never trust an unverified Webhook payload! **Fix:** Always verify the cryptographic **HMAC Webhook Signature** header sent by the Bank/Razorpay using a shared secret key — reject any forged request with `401 Unauthorized`!
+
+### 🧪 Problem 3: Streaming AI Responses
+- **Scenario:** You're building an AI Krabby Patty chatbot that streams words to the user one-by-one like ChatGPT. A teammate insists on building a full WebSocket cluster. Is there a simpler protocol built specifically for this?
+- **Answer:** Yes — **SSE (Server-Sent Events)**! The user only sends one prompt, and then the server streams text one-way. SSE works over plain HTTP, plays nicely with firewalls/proxies, and auto-reconnects out of the box — much simpler than managing stateful WebSockets!
+
+### 🧪 Problem 4: Mobile App Eating User Data
+- **Scenario:** Your Swiggy-like food app screen only needs **Restaurant Name + Rating**, yet the REST endpoint returns 50 KB of full menu photos, reviews, and tax history on every scroll. How can you fix this?
+- **Answer:** Either create a lightweight REST endpoint (e.g., `/restaurants/summary`) or adopt **GraphQL** so the mobile client explicitly asks for only `{ name, rating }` — eliminating over-fetching!
+
 ---
 
-## 🎥 Watch Next (Curated Playlist)
+## 🎥 Watch Next (Curated YouTube Playlist)
 
-- [NeetCode — 20 System Design Concepts Explained in 10 Minutes (04:41–07:58)](https://www.youtube.com/watch?v=i53Gi_K3o7I)
-- [TechPrep — Long Polling vs SSE vs WebSockets vs QUIC | Simply Explained](https://www.youtube.com/watch?v=3Ud6Ds2abO8)
-- [ByteByteGo — Top 3 Things You Should Know About Webhooks!](https://www.youtube.com/watch?v=x_jjhcDrISk)
-- [System Design Fundamentals 5: TCP, UDP, TLS, HTTP, WebSocket, gRPC](https://www.youtube.com/watch?v=VtbyAw4SslI)
+| 🎬 Video Title & Creator | ⏱️ Focus Timestamp | 👀 What to Watch For |
+| --- | --- | --- |
+| [20 System Design Concepts Explained in 10 Minutes](https://www.youtube.com/watch?v=i53Gi_K3o7I) — NeetCode | `04:41 – 07:58` | Rapid visual comparison of HTTP, REST, GraphQL, gRPC, and WebSockets. |
+| [Long Polling vs SSE vs WebSockets vs QUIC \| Simply Explained](https://www.youtube.com/watch?v=3Ud6Ds2abO8) — TechPrep | `Full Video` | Super clean animations showing exactly when to choose Polling vs. SSE vs. WebSockets. |
+| [Top 3 Things You Should Know About Webhooks!](https://www.youtube.com/watch?v=x_jjhcDrISk) — ByteByteGo | `Full Video` | Must-watch practical rules on Webhook security, retries, and idempotency. |
+| [System Design Fundamentals 5: TCP, UDP, TLS, HTTP, WebSocket, gRPC](https://www.youtube.com/watch?v=VtbyAw4SslI) | `Full Video` | Connects transport protocols, TLS, HTTP, WebSockets, and gRPC end-to-end. |
 
 > **Technical Reference:** [02.1-requests-and-protocols.md](02.1-requests-and-protocols.md)
 
@@ -205,36 +274,38 @@ flowchart LR
 3. **Don't do heavy work synchronously inside a Webhook handler:** Return `200 OK` immediately and process heavy tasks in the background, or the Bank/Razorpay will time out and keep retrying the same webhook over and over!
 4. **Don't confuse `401` and `403`:** `401` = *"I don't know who you are (log in)"*; `403` = *"I know who you are, and you're NOT allowed."*
 
-### ⚖️ Core Trade-Offs
+### ⚖️ Core Trade-Offs at a Glance
+
+| Decision | Option A | Option B |
+| --- | --- | --- |
+| **Public APIs** | **REST:** Dead simple & HTTP-cacheable, but can over-fetch/under-fetch. | **GraphQL:** Exact data in 1 call, but harder caching & complex backend queries. |
+| **Live Updates** | **SSE:** Lightweight HTTP, auto-reconnect, but server-to-client (1-way) only. | **WebSockets:** Full two-way real-time speed, but harder to scale persistent connections. |
 
 ### 🧮 Back-of-the-Envelope Math: Why Short Polling Crushes Squidward!
 
-Suppose **10,000 hungry fish** are waiting for their lunch orders on the Krusty Krab app, and each patty takes **10 minutes (600 seconds)** to prepare.
+Suppose **$10{,}000$ hungry fish** are waiting for their lunch orders on the Krusty Krab app, and each patty takes **10 minutes ($600\text{ seconds}$)** to prepare.
 
-* **With Short Polling (asking every 2 seconds):**
+* **With Short Polling (asking every $2\text{ seconds}$):**
 
-$$\text{Requests per second} = \frac{10,000 \text{ users}}{2 \text{ seconds}} = \mathbf{5,000 \text{ QPS}}$$
+$$\text{Requests per second} = \frac{10{,}000 \text{ users}}{2 \text{ seconds}} = \mathbf{5{,}000 \text{ QPS}}$$
 
+Over 10 minutes, Squidward answers $5{,}000 \times 600 = \mathbf{3{,}000{,}000 \text{ requests}}$ — and **99.7% of them are just saying *"No, not ready yet!"*** 😱
 
-
-Over 10 minutes, Squidward answers $5,000 \times 600 = \mathbf{3,000,000 \text{ requests}}$ — and **99.7% of them are just saying *"No, not ready yet!"*** 😱
 * **With SSE (Glowing Order Board — 3 status pushes per order):**
 
-$$\text{Total Events over 10 minutes} = 10,000 \times 3 = \mathbf{30,000 \text{ events}} \approx \mathbf{50 \text{ events/sec}}$$
-
-
+$$\text{Total Events over 10 minutes} = 10{,}000 \times 3 = \mathbf{30{,}000 \text{ events}} \approx \mathbf{50 \text{ events/sec}}$$
 
 That's a **100× reduction in wasted server work** just by picking the right protocol!
 
 ---
 
-### 🚨 Cliffhanger: The Busload of Hungry Anchovies Arrives!
+### 🚨 CLIFFHANGER — PHASE 2 INCOMING!
 
 Word of the Krabby Patty just hit the evening news across all of Bikini Bottom! Suddenly, **FIVE BUSLOADS OF HUNGRY ANCHOVIES** (*"MEEP! MEEP! MEEP!"*) burst through the front doors!
 
 Squidward's counter is spotless and the protocols are clean—**yet SpongeBob on his single grill is completely buried under 10,000 orders!** What does Mr. Krabs do now—buy one gigantic mega-grill, or hire more fry cooks and open **The Krusty Krab 2**?!
 
-> **Ready for Phase 2?** Just say **"Go Phase 2"** (or let me know any tiny tweaks you want to this format first!) and we'll dive right into:
-> * **Module 03:** `03-scaling-basics` (Mega-Grill vs. More Fry Cooks, Statelessness & Shared Order Board!)
-> * **Module 04:** `04-load-balancers` (Front-Door Host, Traffic Algorithms & Consistent Hashing!)
-> * **Module 05:** `05-api-gateway-rate-limiting` (Mr. Krabs' VIP Gate & Anti-Plankton Rate Limiter!)
+> **Head to Phase 2:**
+> * **Module 03:** [`03-scaling-basics`](../03-scaling-basics) *(Mega-Grill vs. More Fry Cooks, Statelessness & Shared Order Board!)*
+> * **Module 04:** [`04-load-balancers`](../04-load-balancers) *(Front-Door Host, Traffic Algorithms & Consistent Hashing!)*
+> * **Module 05:** [`05-api-gateway-rate-limiting`](../05-api-gateway-rate-limiting) *(Mr. Krabs' VIP Gate & Anti-Plankton Rate Limiter!)*
