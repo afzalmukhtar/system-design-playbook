@@ -42,6 +42,7 @@
 ## 4. End-to-End Payment Architecture & Failure-Safe Flow
 
 ```mermaid
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
 flowchart LR
     C["📱 Customer App"] -->|"Idempotency-Key"| GW["🛡️ API Gateway"]
     GW --> PAY["💳 Payment Service<br/>(State Machine)"]
@@ -54,6 +55,7 @@ flowchart LR
 ```
 
 ```mermaid
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
 sequenceDiagram
     autonumber
     participant Client
@@ -126,6 +128,7 @@ sequenceDiagram
 ## 4. End-to-End Architecture & Anti-Race Checkout Flow
 
 ```mermaid
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
 flowchart LR
     MKT["📢 Marketing Portal"] -->|"Define JSON Rule AST"| CDB[("📒 Coupon DB (PostgreSQL)")]
     CDB -.->|"Sync Active Rules"| RCACHE[("🔥 Redis Rule &<br/>Global Budget Counters")]
@@ -141,6 +144,7 @@ flowchart LR
 ```
 
 ```mermaid
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
 sequenceDiagram
     autonumber
     participant Attacker as 🦠 Bot Firing 10 Parallel Requests
@@ -206,6 +210,7 @@ Every indexed chunk in **both Elasticsearch (BM25) and Vector DB (HNSW)** stores
 ## 4. End-to-End Multi-Tenant Production RAG Architecture
 
 ```mermaid
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
 flowchart TB
     subgraph INGEST["📥 1. Event-Driven Ingestion & Sync Pipeline"]
         SRC["📁 Drive / Slack / S3"] -->|"Webhook / CDC"| K["📼 Kafka: doc-events"]
@@ -267,6 +272,7 @@ flowchart TB
 ## 3. End-to-End Architecture & Streaming Token Accounting
 
 ```mermaid
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
 flowchart LR
     APP["📱 Client Apps"] --> GW
 
@@ -331,6 +337,7 @@ flowchart LR
 ## 4. End-to-End Architecture & Crash-Safe Lease Flow
 
 ```mermaid
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
 flowchart LR
     CLIENTS["🍔 Order / Billing Services"] --> API["📅 Scheduler API"]
     API -->|"Write to (minute_bucket, shard)"| DB[("🗄️ Time-Bucketed Job Store<br/>(Sharded SQL / Cassandra)")]
@@ -394,6 +401,7 @@ flowchart LR
 ## 4. End-to-End Stateful Room Architecture & Sync Flow
 
 ```mermaid
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
 flowchart LR
     U1["👤 Editor A (Mumbai)"] <-->|"WebSocket"| LB["⚖️ Consistent Hash Router<br/>(Routes by doc_id!)"]
     U2["👤 Editor B (London)"] <-->|"WebSocket"| LB
@@ -406,6 +414,7 @@ flowchart LR
 ```
 
 ```mermaid
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
 sequenceDiagram
     autonumber
     participant A as 👤 User A (Offline briefly!)
@@ -461,6 +470,7 @@ sequenceDiagram
 ## 3. End-to-End Serving, Fraud Dedup, & Streaming Aggregation Architecture
 
 ```mermaid
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
 flowchart LR
     subgraph SERVE["⚡ 1. Sub-50ms Ad Serving & Auction"]
         U["📱 User Loads App"] --> ADS["🎯 Ad Server"]
@@ -529,6 +539,7 @@ A Redis `ZSET` combines a **Hash Map** (`user -> score`, $O(1)$) + a **Skip List
 ## 4. End-to-End Architecture (Including Beyond-10M Sharding!)
 
 ```mermaid
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
 flowchart LR
     EVT["🏏 Live Match / Game Events"] --> K["📼 Kafka: score-updates"]
     K --> SC["⚡ Score Engine<br/>(Batch & Dedupe)"]
@@ -585,6 +596,7 @@ flowchart LR
 ## 3. End-to-End Polite & Deduplicated Crawler Architecture
 
 ```mermaid
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
 flowchart LR
     SEED["🌱 Seed URLs"] --> FRONT
 
@@ -644,6 +656,7 @@ flowchart LR
 ## 3. End-to-End Observability & Alerting Architecture
 
 ```mermaid
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
 flowchart LR
     HOSTS["🖥️ 50,000 Servers / Pods<br/>(OpenTelemetry Agent)"] -->|"Batch & Compress<br/>(Push / Pull)"| COL["📥 Ingestion Collectors<br/>(Stateless Auto-Scaled)"]
     COL --> K["📼 Kafka: metrics-raw<br/>(Decouples Write Spikes!)"]

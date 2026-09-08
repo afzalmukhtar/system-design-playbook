@@ -21,6 +21,7 @@ Mr. Krabs scratches his claws and sees only two ways to cook faster:
 ### 🔧 Tech Review: `Vertical Scaling` vs. `Horizontal Scaling`
 
 ```mermaid
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
 flowchart LR
     subgraph VERT["⬆️ Vertical Scaling (Scale Up)<br/>One Giant Mega-Grill"]
         V1["🧽 Small Server<br/>(4 CPU, 8 GB RAM)"] -->|"Upgrade Hardware"| V2["🦾 Monster Server<br/>(128 CPU, 512 GB RAM)<br/>⚠️ Hard ceiling + Single Point of Failure"]
@@ -48,6 +49,7 @@ Five minutes later, Pearl asked to add a Kelp Shake—and this time **Jim** pick
 ### 🔧 Tech Review: `Stateful` vs. `Stateless` Servers
 
 ```mermaid
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
 sequenceDiagram
     participant Pearl as 🐋 Client (Pearl)
     participant SB as 🧽 Server 1 (SpongeBob)
@@ -76,6 +78,7 @@ Why this shortcut quickly blew up:
 ### 🔧 Tech Review: `Sticky Sessions (Session Affinity)`
 
 ```mermaid
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
 flowchart LR
     P1["🐋 Pearl + 40 Friends"] -->|"Pinned via Cookie"| SB["🧽 Server 1 (OVERLOADED! 🔥)<br/>If it crashes → ALL 41 sessions LOST!"]
     P2["🐟 2 Quiet Fish"] -->|"Pinned"| JIM["👨‍🍳 Server 2 (Mostly Idle 😴)"]
@@ -98,6 +101,7 @@ Now:
 ### 🔧 Tech Review: `Shared Session Store (Redis)`
 
 ```mermaid
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
 flowchart LR
     PEARL["🐋 Pearl (Sends Cookie: session_9021)"] -->|"Req 1"| S1["🧽 Server 1 (Stateless)"]
     PEARL -->|"Req 2"| S2["👨‍🍳 Server 2 (Stateless)"]
@@ -125,6 +129,7 @@ So Sandy invented a second way to prove who you are without ever looking at the 
 ### 🔧 Tech Review: `Session-Based Auth` vs. `JWT (Token-Based Auth)`
 
 ```mermaid
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
 sequenceDiagram
     participant C as 🐋 Client
     participant S as 👨‍🍳 Any App Server
@@ -151,6 +156,7 @@ sequenceDiagram
 ## 🗺️ Summary: How Stateless Scaling Unlocks Growth
 
 ```mermaid
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
 flowchart LR
     U["🐟 10,000 Anchovies"] --> POOL
 

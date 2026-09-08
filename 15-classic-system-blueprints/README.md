@@ -11,6 +11,7 @@
 **Core Challenge:** 10 million fans arrive at 12:00:00 PM for 50,000 Coldplay/Tatkal seats — **zero double-booking allowed!**
 
 ```mermaid
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
 flowchart LR
     FANS["🐟 10M Fans"] --> VWR["⏳ Virtual Waiting Room<br/>(Cloudflare/Redis Queue)<br/>Admits 5,000/sec smoothly!"]
     VWR --> API["🎟️ Booking Service"]
@@ -31,6 +32,7 @@ flowchart LR
 **Core Challenge:** Millions of drivers/riders send GPS updates every 3 seconds; match the nearest driver/dark-store in `<100 ms`!
 
 ```mermaid
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
 flowchart LR
     DRV["🚗 1M Drivers<br/>(GPS every 3s)"] -->|"WebSocket / UDP"| LOC["📍 Location Service"]
     LOC --> GEO[("🗺️ Geospatial Index<br/>(Redis Geo / H3 Hexagons / QuadTree)<br/>In-Memory!")]
@@ -51,6 +53,7 @@ flowchart LR
 **Core Challenge:** Answer questions accurately across 1,000,000 private multi-tenant PDFs with zero permission leaks and instant streaming!
 
 ```mermaid
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
 flowchart LR
     subgraph ING["📥 Async Ingestion"]
         S3["📦 S3 Docs"] --> K["📼 Kafka"] --> CH["✂️ Contextual Chunking +<br/>ACL Metadata"] --> ES["📖 BM25"] & VDB["🗺️ HNSW Vector DB<br/>(int8 Quantized)"]

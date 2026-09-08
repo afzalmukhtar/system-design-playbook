@@ -21,6 +21,7 @@ The Krusty Krab is now a global chain—until a brutal underwater monsoon hits!
 ### 🔧 Tech Review: Circuit Breaker, CAP Theorem, & Distributed Transactions
 
 ```mermaid
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
 stateDiagram-v2
     [*] --> CLOSED
     CLOSED --> OPEN: Failure rate > 50%<br/>(Trip Breaker! Fail Fast!)

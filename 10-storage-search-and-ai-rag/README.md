@@ -24,6 +24,7 @@ Two things broke immediately:
 ### 🔧 Tech Review: `Object Storage (S3)` & `Pre-Signed URLs`
 
 ```mermaid
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
 sequenceDiagram
     autonumber
     participant Pearl as 🐋 Client (Pearl's Phone)
@@ -60,6 +61,7 @@ When a customer types `"crispy spicy jalapeño"`, Sandy instantly glances at tho
 ### 🔧 Tech Review: `Full-Text Inverted Index (Elasticsearch & BM25)`
 
 ```mermaid
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
 flowchart LR
     Q["🔍 Query: 'crispy spicy jalapeno'"] --> INV
 
@@ -102,6 +104,7 @@ You **CANNOT** paste all 1,000,000 pages into the AI's brain at once (it's too h
 ### 🔧 Tech Review: `Chunking`, `Embeddings`, & `Vector DBs (HNSW)`
 
 ```mermaid
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
 flowchart LR
     DOC["📚 1,000,000 PDFs & Menus"] --> CH["✂️ 1. Chunking<br/>(300–500 tokens +<br/>15% overlap + header)"]
     CH --> EMB["🧭 2. Embedding Model<br/>Text → Float Vector<br/>[0.12, -0.84, ..., 0.45]"]
@@ -123,6 +126,7 @@ Sandy launches her Meaning Map and everyone cheers—until two hilarious failure
 ### 🔧 Tech Review: `Hybrid Search (BM25 + Vector)`, `Reranking`, & `Context Management`
 
 ```mermaid
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
 flowchart LR
     Q["❓ User Question:<br/>'Refund policy for SKU KP-9921?'"] --> BM25["📖 BM25 Keyword Search<br/>(Top 50 exact matches)"]
     Q --> VEC["🗺️ Vector HNSW Search<br/>(Top 50 semantic matches)"]
@@ -155,6 +159,7 @@ Sandy's Smart AI Librarian aced her demo with 50 documents—then broke in 5 sne
 ## 🗺️ Summary: End-to-End Media, Search, & Production RAG Architecture
 
 ```mermaid
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
 flowchart TB
     subgraph INGEST["📥 Offline / Async Ingestion Pipeline"]
         UP["📤 Pre-Signed URL Upload"] --> S3[("📦 Object Storage (S3)")]

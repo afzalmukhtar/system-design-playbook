@@ -18,6 +18,7 @@ Suddenly, the Anchor House had two separate jobs:
 ### 🔧 Tech Review: `localhost`, `Client`, and `Server`
 
 ```mermaid
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
 flowchart LR
     subgraph SOLO["⚓ Eating at His Own Stove"]
         LH["💻 localhost (127.0.0.1)<br/>Mr. Krabs cooks & eats on the exact same machine"]
@@ -50,6 +51,7 @@ Two headaches popped up right away:
 ### 🔧 Tech Review: `IP Address`, `DNS`, and `DNS Caching (TTL)`
 
 ```mermaid
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
 sequenceDiagram
     autonumber
     participant Fish as 🐟 Client (Patrick's Shell-Phone)
@@ -87,6 +89,7 @@ When everyone squeezed through the single swinging wooden door, burger trays col
 ### 🔧 Tech Review: `Ports`
 
 ```mermaid
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
 flowchart LR
     C1["🐟 Regular Walk-In"] -->|"krustykrab.bb : 80"| P80
     C2["🔒 Secure Order"] -->|"krustykrab.bb : 443"| P443
@@ -118,6 +121,7 @@ Opening the Krusty Krab woke up Mr. Krabs' former best friend turned arch-rival 
 ### 🔧 Tech Review: `Firewall` and `NAT`
 
 ```mermaid
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
 flowchart LR
     subgraph FW_BOX["🛡️ Firewall — Blocking Plankton"]
         OK["🐟 Paying Fish → Port 443"] --> FW["🦀 Firewall Rules"]
@@ -129,6 +133,7 @@ flowchart LR
 ```
 
 ```mermaid
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
 flowchart LR
     subgraph NAT_BOX["⚓ NAT — One Public Address for the Whole House"]
         D1["🐋 Pearl's Phone<br/>Private: 192.168.1.10"] --> RT
@@ -152,6 +157,7 @@ Soon, Pearl's friends told *their* friends, and lines wrapped around the reef! C
 ### 🔧 Tech Review: `Cloud Servers` and Dedicated Backend Compute
 
 ```mermaid
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
 flowchart LR
     subgraph OLD["🏚️ Anchor House Stove (Home PC)"]
         O1["⚡ Power cuts kill service"]
@@ -181,6 +187,7 @@ Once SpongeBob started cranking out patties, customers requested home deliveries
 ### 🔧 Tech Review: `TCP` vs. `UDP`
 
 ```mermaid
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
 sequenceDiagram
     participant Customer as 🐟 Client
     participant SpongeBob as 🧽 Server (SpongeBob)
@@ -223,6 +230,7 @@ Even with Back Hatch #5432 locked down, Plankton tried two sneaky street tricks 
 ### 🔧 Tech Review: `HTTPS / TLS`
 
 ```mermaid
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
 sequenceDiagram
     autonumber
     participant Fish as 🐟 Customer Phone
@@ -247,6 +255,7 @@ sequenceDiagram
 Every piece you just learned works together on **every single tap** inside apps like Swiggy, PhonePe, or Netflix:
 
 ```mermaid
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
 flowchart LR
     U["🐟 Client<br/>(192.168.1.10)"] -->|"1. Private → Public IP"| NAT["📮 Home Router<br/>(NAT)"]
     NAT -->|"2. Lookup IP<br/>(Checks TTL Cache)"| DNS["📖 DNS<br/>(Yellow Pages)"]

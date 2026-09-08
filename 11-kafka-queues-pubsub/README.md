@@ -33,6 +33,7 @@ Split every order into **ONLY what Patrick truly needs right now** vs. **what ca
 ### 🔧 Tech Review: `Synchronous (Sync)` vs. `Asynchronous (Async)` & `Decoupling`
 
 ```mermaid
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
 flowchart LR
     subgraph SYNC["❌ Synchronous Chain (8.1s — One Failure Kills Checkout!)"]
         C1["🐟 Patrick"] -->|"Waits 8.1s..."| PAY1["💳 Pay"] --> INV1["📄 PDF"] --> EM1["📧 Email (DOWN! 💥)"]
@@ -72,6 +73,7 @@ Instead, Mr. Krabs installs a **Permanent Append-Only Paper Tape Machine**: ever
 ### 🔧 Tech Review: `Point-to-Point Queues (SQS / RabbitMQ)` vs. `Pub/Sub & Apache Kafka`
 
 ```mermaid
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
 flowchart LR
     subgraph P2P["📥 Point-to-Point Queue (AWS SQS / RabbitMQ)"]
         P1["Producer"] --> Q["[ Job 3 | Job 2 | Job 1 ]"]
@@ -111,6 +113,7 @@ Watch the **4 Genius Gears** inside Kafka:
 ### 🔧 Tech Review: `Topics`, `Partitions`, `Consumer Groups`, & `Offsets`
 
 ```mermaid
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
 flowchart LR
     PROD["🍔 Order Service<br/>(Key = order_id)"] -->|"Hash(order_id) % 3"| TOPIC
 
@@ -147,6 +150,7 @@ Two nasty real-world problems always hit ticket rails at scale:
 ### 🔧 Tech Review: `Backpressure` & `Dead Letter Queues (DLQ)`
 
 ```mermaid
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
 flowchart LR
     Q["📼 Main Topic / Queue<br/>[ #502 (Bad!) | #503 | #504 ]"] --> W["📧 SMS Worker"]
     W -->|"✅ Success"| DONE["Sent! Commit Offset"]
@@ -161,6 +165,7 @@ flowchart LR
 Let's tie Modules 01 through 11 together into the exact real-world blueprint used by Swiggy, Flipkart, Amazon, and Zomato when Pearl clicks **"Pay ₹499"**!
 
 ```mermaid
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
 sequenceDiagram
     autonumber
     participant Pearl as 🐋 Pearl's App

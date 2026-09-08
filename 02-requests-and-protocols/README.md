@@ -23,6 +23,7 @@ Exhausted, Squidward hammered **5 strict Order Slip rules** onto the wooden boat
 ### 🔧 Tech Review: `HTTP Verbs` & `Idempotency`
 
 ```mermaid
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
 flowchart LR
     FISH["🐟 Customer"] --> SQ["🐙 Squidward's Boat Counter (API)"]
     SQ -->|"GET (Just looking)"| A1["📖 Show Galley Grub Menu<br/>✅ Safe & Idempotent"]
@@ -49,6 +50,7 @@ Squidward hates giving long speeches. Instead of explaining every single problem
 ### 🔧 Tech Review: `HTTP Status Codes`
 
 ```mermaid
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
 flowchart TD
     REQ["🐟 Customer Request Arrives at Counter"] --> SQ["🐙 Squidward Inspects Request"]
     SQ --> C2["🟢 2xx Success<br/>200 OK • 201 Created"]
@@ -85,6 +87,7 @@ As the Krusty Krab grew smarter, Squidward and SpongeBob realized **one ordering
 ### 🔧 Tech Review: `REST` vs. `GraphQL` vs. `gRPC`
 
 ```mermaid
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
 flowchart LR
     subgraph PUBLIC["🌊 Outside Counter (Customers → Krusty Krab)"]
         R["🐟 Everyday Fish"] -->|"Fixed Menu URLs<br/>(JSON)"| REST["📋 REST API<br/>/patties • /orders • /drinks"]
@@ -120,6 +123,7 @@ Watch the **4 evolutions** of solving *"Is it ready yet?!"*:
 ### 🔧 Tech Review: `Short Polling`, `Long Polling`, `SSE`, and `WebSockets`
 
 ```mermaid
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
 sequenceDiagram
     participant C as 🐟 Client
     participant S as 🐙 Server
@@ -172,6 +176,7 @@ Should Mr. Krabs keep calling the Bank every 2 seconds asking *"Did Patrick's �
 ### 🔧 Tech Review: `Webhooks`
 
 ```mermaid
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
 sequenceDiagram
     autonumber
     participant Fish as 🐟 Customer
@@ -192,6 +197,7 @@ sequenceDiagram
 ## 🗺️ Summary: The Complete Request & Communication Playbook
 
 ```mermaid
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
 flowchart LR
     subgraph EXT["🌊 Client ↔ Krusty Krab"]
         A["📋 REST / 🎯 GraphQL<br/>(HTTP Verbs + Status Codes)"]

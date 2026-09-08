@@ -23,6 +23,7 @@ Suddenly, a massive mess broke out inside the restaurant!
 ### 🔧 Tech Review: `API Gateway` & `SSL/TLS Termination`
 
 ```mermaid
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
 flowchart LR
     C["🐟 Customers<br/>(HTTPS Encrypted 🔒)"] --> GW
 
@@ -58,6 +59,7 @@ Now that everyone passes through the Grand Front Desk, the receptionist needs to
 ### 🔧 Tech Review: `Authentication` (`Basic`, `Bearer`, `JWT`, `OAuth 2.0`, & `SSO`)
 
 ```mermaid
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
 sequenceDiagram
     autonumber
     participant Pearl as 🐋 User (Pearl)
@@ -95,6 +97,7 @@ Deciding what an authenticated person is allowed to do is the second checkpoint,
 ### 🔧 Tech Review: `Authorization` (`RBAC`, `ABAC`, & `ACL`)
 
 ```mermaid
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
 flowchart LR
     USER["🪪 Authenticated User<br/>(AuthN Passed ✅)"] --> AUTHZ{"🗝️ Authorization Check (AuthZ)<br/>What are they allowed to touch?"}
     AUTHZ -->|"Job Title?"| RBAC["🏷️ RBAC<br/>Role → Permissions<br/>(Admin / Staff / Customer)"]
@@ -126,6 +129,7 @@ Larry experiments with **5 famous counting methods**—watch how each one fixes 
 ### 🔧 Tech Review: `Rate Limiting Algorithms` & `Distributed Redis Counters`
 
 ```mermaid
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
 flowchart LR
     REQ["📨 Incoming Requests"] --> GW["🦞 API Gateway Rate Limiter"]
     GW <-->|"Atomic Counters<br/>(Shared across all Gateways!)"| REDIS[("🧲 Redis Cluster<br/>(Lua Script / INCR + EXPIRE)")]
@@ -138,6 +142,7 @@ flowchart LR
 ## 🗺️ Summary: The Complete Gatekeeper Shield
 
 ```mermaid
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
 flowchart LR
     U["🐟 Users / 🦠 Plankton Bots"] -->|"HTTPS (Port 443)"| GW
 

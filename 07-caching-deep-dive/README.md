@@ -21,6 +21,7 @@ SpongeBob inspects what everyone is asking for during the 1:00 PM lunch rush and
 ### 🔧 Tech Review: `Hot Cache` & `Cache Warming`
 
 ```mermaid
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
 flowchart LR
     FISH["🐟 50,000 Hungry Fish"] --> APP["🧽 App Servers"]
     APP -->|"1. Check Hot Counter First (1 ms!)"| CACHE[("🔥 Distributed Cache<br/>(Redis / Memcached)<br/>⚡ RAM Speed")]
@@ -50,6 +51,7 @@ The kitchen tests 4 different stocking playbooks:
 ### 🔧 Tech Review: `Cache-Aside`, `Read-Through`, `Write-Through`, & `Write-Back`
 
 ```mermaid
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
 flowchart LR
     subgraph CA["1️⃣ Cache-Aside (Lazy Loading — Default!)"]
         A1["App"] -->|"1. Check"| C1["Cache"]
@@ -134,6 +136,7 @@ At `12:00:00 PM` sharp, **ALL 10,000 kitchen timers ding at the exact same secon
 ### 🔧 Tech Review: The 4 Caching Disasters Blueprint
 
 ```mermaid
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
 sequenceDiagram
     participant Herd as 🐟 10,000 Anchovies
     participant BF as 🛡️ Bloom Filter / Lock
@@ -166,6 +169,7 @@ sequenceDiagram
 ## 🗺️ Summary: The Multi-Layer Caching Stack
 
 ```mermaid
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
 flowchart LR
     U["📱 Browser / App<br/>(Local Cache)"] --> CDN["🌍 Edge CDN<br/>(Static Images/CSS)"]
     CDN --> APP["🧽 App Servers<br/>(In-Process L1 Cache)"]

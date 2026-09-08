@@ -16,6 +16,7 @@ Mr. Krabs solves two problems by stationing **Squidward** right at the main fron
 ### 🔧 Tech Review: `Reverse Proxy` vs. `Load Balancer`
 
 ```mermaid
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
 flowchart LR
     USERS["🐟 10,000 Anchovies<br/>Only know ONE address:<br/>krustykrab.bb"] --> LB["🐙 Squidward<br/>(Reverse Proxy &<br/>Load Balancer)"]
 
@@ -44,6 +45,7 @@ Squidward soon realizes he has two ways to sort incoming fish at the door:
 ### 🔧 Tech Review: `L4 (Transport)` vs. `L7 (Application)` Load Balancers
 
 ```mermaid
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
 flowchart LR
     REQ["📨 Request:<br/>GET /milkshakes<br/>Cookie: VIP"] --> CHOICE{"🐙 Which Mode?"}
     CHOICE -->|"⚡ L4 Mode<br/>Reads IP + Port ONLY"| L4["Blind fast forward<br/>to any server pool"]
@@ -82,6 +84,7 @@ Squidward immediately crosses Patrick off his clipboard and sends **0% traffic**
 ### 🔧 Tech Review: `Health Checks`
 
 ```mermaid
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
 sequenceDiagram
     participant LB as 🐙 Load Balancer (Squidward)
     participant SB as 🧽 Server 1 (Healthy)
@@ -136,6 +139,7 @@ What if by pure bad luck, SpongeBob lands at `10°`, Jim at `20°`, and Sandy at
 ### 🔧 Tech Review: `Consistent Hashing` & `Virtual Nodes`
 
 ```mermaid
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
 flowchart LR
     subgraph MOD["❌ Naive Modulo Hashing (hash % N)"]
         M1["Add 1 server (4 → 5)<br/>~80% of keys REMAPPED!<br/>💥 Massive cache miss storm!"]
@@ -155,6 +159,7 @@ flowchart LR
 ## 🗺️ Summary: Squidward's Complete Traffic Control System
 
 ```mermaid
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
 flowchart LR
     U["🐟 Clients"] --> LB["🐙 L7 Load Balancer<br/>(Health Checks +<br/>Least Conn / Consistent Hash)"]
     LB -->|"/patties ✅"| P1["🧽 Grill 1"] & P2["👨‍🍳 Grill 2"]

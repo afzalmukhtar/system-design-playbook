@@ -26,6 +26,7 @@ Why ship identical menu posters and promo videos 10,000 miles from Bikini Bottom
 ### 🔧 Tech Review: `CDN` & `Edge POPs`
 
 ```mermaid
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
 flowchart LR
     U1["🐟 Fish in Mumbai"] -->|"15 ms! ⚡"| POP1["🏪 Mumbai Edge POP<br/>(Local CDN Kiosk)"]
     U2["🐟 Fish in London"] -->|"12 ms! ⚡"| POP2["🏪 London Edge POP<br/>(Local CDN Kiosk)"]
@@ -62,6 +63,7 @@ All 300 kiosks simultaneously experience a **Cache Miss** and send 300 massive d
 ### 🔧 Tech Review: `Pull CDN`, `Push CDN`, & `Origin Shield`
 
 ```mermaid
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
 flowchart LR
     P1["🏪 Bengaluru POP"] --> SHIELD
     P2["🏪 Mumbai POP"] --> SHIELD
@@ -91,6 +93,7 @@ Whenever a phone looks up `krustykrab.bb`, the Yellow Pages operator checks wher
 ### 🔧 Tech Review: `Geo-DNS` (Latency / Geo-Based Routing)
 
 ```mermaid
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
 sequenceDiagram
     participant BLR as 🐟 Fish in Bengaluru
     participant NYC as 🐟 Fish in New York
@@ -123,6 +126,7 @@ Mr. Krabs has two multi-region survival blueprints to choose from:
 ### 🔧 Tech Review: `Active-Passive` vs. `Active-Active` Multi-Region
 
 ```mermaid
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
 flowchart LR
     subgraph AP["🛟 Active-Passive (Warm Standby)"]
         G1["🧭 Geo-DNS"] -->|"100% Live Traffic"| R1["🍔 Region A (ACTIVE)"]
@@ -142,6 +146,7 @@ flowchart LR
 ## 🗺️ Summary: The Complete Global Delivery Architecture
 
 ```mermaid
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
 flowchart LR
     U["🌍 Global Users"] -->|"1. Nearest IP"| GDNS["🧭 Geo-DNS"]
     U -->|"2. Static Images /<br/>Videos / JS (15ms)"| CDN["🏪 CDN Edge POPs"]

@@ -16,6 +16,7 @@ Mr. Krabs quickly notices that not all information has the same shape:
 ### 🔧 Tech Review: `SQL (Relational)` vs. `NoSQL (Non-Relational)`
 
 ```mermaid
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
 flowchart LR
     DATA["📦 What Kind of Data?"] --> CHOICE{"Strict Rules &<br/>Complex Links?"}
     CHOICE -->|"YES! Money, Orders,<br/>Inventory, Bookings"| SQL["📒 SQL (Relational DB)<br/>PostgreSQL • MySQL<br/>Fixed Tables + Rows + Joins"]
@@ -66,6 +67,7 @@ Instead of checking 1,000,000 pages, Squidward jumps directly to Bubble Bass's r
 ### 🔧 Tech Review: `Database Indexing (B-Trees)`
 
 ```mermaid
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
 flowchart TD
     ROOT["🌳 B-Tree Root Node<br/>[ 500,000 ]"] -->|"≤ 500,000"| L1["📁 1 – 500,000"]
     ROOT -->|"> 500,000"| R1["📁 500,001 – 1,000,000<br/>[ 750,000 | 850,000 ]"]
@@ -121,6 +123,7 @@ Instead of making everyone wait behind slow padlocks, stamp every row with a **V
 ### 🔧 Tech Review: `Pessimistic Locking` vs. `Optimistic Locking`
 
 ```mermaid
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
 sequenceDiagram
     participant SB as 🧽 Cook 1 (Pearl)
     participant DB as 📒 Pantry DB (stock=1, v=7)
@@ -165,6 +168,7 @@ How Mr. Krabs prevents and cures the standoff:
 ### 🔧 Tech Review: `Deadlocks`
 
 ```mermaid
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
 flowchart LR
     T1["🧽 Transaction 1 (SpongeBob)"] -->|"Holds Lock 🔒"| R1["🍞 Row A: Buns"]
     T2["👨‍🍳 Transaction 2 (Jim)"] -->|"Holds Lock 🔒"| R2["🥒 Row B: Pickles"]
@@ -177,6 +181,7 @@ flowchart LR
 ## 🗺️ Summary: The Complete Pantry Architecture
 
 ```mermaid
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
 flowchart LR
     APPS["🧽 Stateless App Servers"] --> DB
 

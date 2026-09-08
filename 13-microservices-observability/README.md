@@ -26,6 +26,7 @@ Now a single customer order bounces across **7 different stations**! When Pearl'
 ### 🔧 Tech Review: Monolith vs. Microservices & Observability Stack
 
 ```mermaid
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
 flowchart LR
     U["🐟 Request<br/>(Trace ID: tr_991)"] --> GW["🛡️ API Gateway"]
     GW --> S1["🍔 Order Service<br/>(Sidecar Proxy)"]

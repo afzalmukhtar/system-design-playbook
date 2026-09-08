@@ -39,6 +39,7 @@
 **Core Challenge:** Pick the highest-paying relevant ad in **`<50 ms`**, count **millions of clicks/sec** without losing advertiser money, and block click-fraud bots!
 
 ```mermaid
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
 flowchart LR
     U["🐟 User Loads Page"] -->|"1. <50ms Auction"| ADS["📢 Ad Serving Engine<br/>(Targeting Index + Budget Cache)"]
     U -->|"2. Clicks Ad"| EDGE["🛡️ Click Tracker<br/>(Logs signed click_id)"]

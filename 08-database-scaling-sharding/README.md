@@ -30,6 +30,7 @@ Pearl updates her delivery address to `"Coral Mall"` in the Master Ledger (`12:0
 ### 🔧 Tech Review: `Read Replicas` & `Replication Lag`
 
 ```mermaid
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
 flowchart LR
     APP["🧽 App Servers"] -->|"Writes (INSERT/UPDATE)<br/>+ Read-Your-Own-Writes"| PRIMARY[("👑 Primary DB (Master)<br/>Read + Write")]
     PRIMARY -.->|"Async WAL Streaming<br/>(⏱️ 50ms–2s Replication Lag)"| R1[("📑 Read Replica 1")]
@@ -64,6 +65,7 @@ Now even the single Master Ledger is physically too small and too slow for all t
 ### 🔧 Tech Review: `Horizontal Sharding` (`Range`, `Hash`, & `Geo/Directory`)
 
 ```mermaid
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
 flowchart TD
     APP["🧽 App Servers / Shard Router"] --> ROUTER{"🧭 Shard Key Lookup<br/>(e.g., user_id or region)"}
     ROUTER -->|"Shard 1"| S1[("🗄️ Pantry Shard 1<br/>25% of Users + Writes")]
@@ -90,6 +92,7 @@ Once Mr. Krabs slices his Master Ledger into 4 Shards, three famous headaches po
 ### 🔧 Tech Review: `Resharding Pain` & `Hot Shard / Celebrity Problem`
 
 ```mermaid
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
 flowchart LR
     subgraph HOT["💥 Hot Shard (Celebrity Problem)"]
         FANS["🐟 5M Fans hitting King Neptune"] -->|"All hash to Shard 2!"| SH2["🔥 Shard 2 (100% MELTDOWN!)"]
@@ -126,6 +129,7 @@ Run **5 independent Lock Boxes** across town! To win the lock, SpongeBob must gr
 ### 🔧 Tech Review: `Distributed Locks` (`Redis SET NX PX`, `Redlock`, & `Fencing Tokens`)
 
 ```mermaid
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
 sequenceDiagram
     autonumber
     participant W1 as 🧽 Worker 1 (Branch A)
@@ -148,6 +152,7 @@ sequenceDiagram
 Always climb this ladder **IN ORDER** — never jump to Step 4 on Day 1!
 
 ```mermaid
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
 flowchart LR
     L1["1️⃣ Optimize Queries &<br/>Add B-Tree Indexes"] --> L2["2️⃣ Vertical Scale +<br/>Redis Hot Cache"]
     L2 --> L3["3️⃣ Add Read Replicas<br/>(Scales 90% Reads!)"]

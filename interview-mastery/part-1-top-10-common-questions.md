@@ -67,6 +67,7 @@ Use this exact pacing on **every** question below so you never run out of time b
 ## 4. End-to-End Architecture & Sequence Diagrams
 
 ```mermaid
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
 flowchart LR
     U["📱 Client"] --> LB["⚖️ L7 Load Balancer"]
     LB -->|"POST /api/v1/urls"| WS["✍️ Write Service<br/>(Stateless)"]
@@ -83,6 +84,7 @@ flowchart LR
 ```
 
 ```mermaid
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
 sequenceDiagram
     autonumber
     participant Browser
@@ -155,6 +157,7 @@ sequenceDiagram
 ## 4. Architecture & Atomic Execution Flow
 
 ```mermaid
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
 flowchart LR
     C["📱 Clients / Bots"] --> GW["🛡️ API Gateway Fleet<br/>(Stateless Middleware)"]
     RULES["⚙️ Rules Service + DB"] -.->|"Push / Poll Every 30s<br/>(Cached in Local RAM)"| GW
@@ -164,6 +167,7 @@ flowchart LR
 ```
 
 ```mermaid
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
 sequenceDiagram
     autonumber
     participant Client
@@ -228,6 +232,7 @@ sequenceDiagram
 ## 4. End-to-End Architecture & Live Delivery Sequence
 
 ```mermaid
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
 flowchart LR
     A["📱 User A"] <-->|"WebSocket"| GW1["🔌 Chat Gateway 1<br/>(Stateful TCP)"]
     B["📱 User B"] <-->|"WebSocket"| GW2["🔌 Chat Gateway 2<br/>(Stateful TCP)"]
@@ -242,6 +247,7 @@ flowchart LR
 ```
 
 ```mermaid
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
 sequenceDiagram
     autonumber
     participant A as 📱 User A
@@ -321,6 +327,7 @@ sequenceDiagram
 ## 4. End-to-End Hybrid Fan-Out Architecture
 
 ```mermaid
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
 flowchart LR
     subgraph WRITE["✍️ Write & Async Fan-Out Path"]
         U["📱 Author Posts"] --> PS["Post Service"]
@@ -393,6 +400,7 @@ flowchart LR
 ## 4. End-to-End Flash-Spike Architecture & Booking Sequence
 
 ```mermaid
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
 flowchart LR
     FANS["🔥 2M Fans at 12:00:00 PM"] --> VWR["⏳ Edge Virtual Waiting Room<br/>(Cloudflare / Redis FIFO Queue)<br/>Issues Signed Queue Tokens"]
     VWR -->|"Controlled Drip<br/>(5,000 users/sec)"| GW["🛡️ API Gateway<br/>(Bot + Rate Limit)"]
@@ -404,6 +412,7 @@ flowchart LR
 ```
 
 ```mermaid
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
 sequenceDiagram
     autonumber
     participant Fan as 📱 Fan
@@ -479,6 +488,7 @@ sequenceDiagram
 ## 4. End-to-End Architecture & Dispatch Sequence
 
 ```mermaid
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
 flowchart LR
     DRV["🚗 5M Drivers<br/>(GPS every 4s via WS)"] --> LOC["📍 Location Service<br/>(Stateless)"]
     LOC -->|"In-Memory Upsert"| H3[("🗺️ Sharded In-Memory H3 Index<br/>(Redis GEO / Custom RAM)<br/>Partitioned by City")]
@@ -493,6 +503,7 @@ flowchart LR
 ```
 
 ```mermaid
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
 sequenceDiagram
     autonumber
     participant Rider
@@ -564,6 +575,7 @@ sequenceDiagram
 ## 4. End-to-End Priority-Isolated Architecture
 
 ```mermaid
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
 flowchart LR
     CALLERS["Auth / Order / Marketing Services"] --> API["📨 Notification API<br/>1. Validate & Dedupe (Redis)<br/>2. Check User Prefs & Freq Cap"]
 
@@ -627,6 +639,7 @@ flowchart LR
 ## 3. End-to-End Upload, DAG Transcoding, & Streaming Architecture
 
 ```mermaid
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
 flowchart LR
     subgraph UPLOAD["📤 1. Resumable Upload & Parallel DAG Transcoding"]
         CR["🎥 Creator"] -->|"Pre-Signed Multipart<br/>5MB Chunks"| RAW[("📦 S3 Raw Bucket")]
@@ -691,6 +704,7 @@ flowchart LR
 ## 4. End-to-End Delta-Sync Architecture & Flow
 
 ```mermaid
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
 flowchart LR
     subgraph CLIENT["💻 Desktop / Mobile Client"]
         WATCH["👁️ File Watcher"] --> CHUNK["✂️ Content-Defined Chunker<br/>(Rabin Hash + SHA-256 + Compress)"]
@@ -704,6 +718,7 @@ flowchart LR
 ```
 
 ```mermaid
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
 sequenceDiagram
     autonumber
     participant Laptop as 💻 Laptop (Edited 1 line in 500MB file)
@@ -769,6 +784,7 @@ sequenceDiagram
 ## 4. End-to-End Serving & Offline Build Architecture
 
 ```mermaid
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
 flowchart LR
     subgraph SERVE["⚡ Ultra-Fast Read-Only Serving Path (<30ms)"]
         U["📱 User Types 'bir'<br/>(150ms Debounce + Local Cache)"] --> CDN["🌍 Edge CDN<br/>(Caches Short Prefixes: 'b', 'bi')"]
