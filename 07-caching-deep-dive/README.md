@@ -29,6 +29,11 @@ flowchart LR
     WARM["⏰ 11:50 AM Pre-Warming Job<br/>(Top Staples, Flash Deals, FAQs)"] -->|"Pre-Loads Hot Keys!"| CACHE
 ```
 
+| 🍔 Bikini Bottom Story | 💻 Engineering Term | 🧠 What It Means |
+| :--- | :--- | :--- |
+| Glass Hot Warming Counter right beside the register | **`Cache (Redis / Memcached)`** | Ultra-fast in-memory (RAM) storage layer sitting in front of your disk database — cuts latency from ~50 ms to ~1 ms and shields DB CPU! |
+| SpongeBob pre-loading top patties at 11:50 AM before lunch | **`Cache Warming`** | Proactively populating the cache with hot data (flash sales, Swiggy Instamart milk/eggs/onions, homepage items) **before** peak traffic hits — eliminating cold-start DB crashes! |
+
 ---
 
 ## Chapter 2: Four Ways to Keep the Hot Counter Stocked!
@@ -73,6 +78,13 @@ flowchart LR
     end
 ```
 
+| 💻 Strategy | ✅ Superpower | ⚠️ Trade-Off | 🎯 Best Used For |
+| :--- | :--- | :--- | :--- |
+| **`Cache-Aside`** (Lazy Load) | Only caches actually requested data; resilient if cache crashes (falls back to DB). | First read misses; brief staleness possible if invalidation lags. | **90% of read-heavy web apps** (menus, profiles, products). |
+| **`Read-Through`** | Super clean app code (app only talks to cache layer). | Requires cache plugin/library supporting DB loaders; cold-start miss still slow. | Systems using managed cache loaders (e.g., DynamoDB DAX). |
+| **`Write-Through`** | Cache is **always strongly consistent** with DB immediately after writes. | Higher write latency (2 hops); caches cold items nobody reads. | Banking balances, strict pricing, data read immediately after writing. |
+| **`Write-Back`** (Write-Behind) | **Blazing write throughput** via async batching to DB. | **Risk of data loss** if cache node crashes before flushing to DB! | View counters, Instagram likes, gaming scores, analytics telemetry. |
+
 ---
 
 ## Chapter 3: The Hot Counter Runs Out of Shelf Space!
@@ -86,6 +98,12 @@ SpongeBob has 3 cleanup rules:
 3. **Kick Out the Unpopular Oddballs:** Wait—what if Bubble Bass orders a weird Anchovy-Onion Pie ONCE at 12:59 PM, kicking out Classic Krabby Patties just because nobody ordered one for 4 seconds?! Instead, put a popularity tally counter on each tray and toss whichever dish has the **lowest total order count**!
 
 ### 🔧 Tech Review: `TTL`, `LRU`, & `LFU` Eviction Policies
+
+| 💻 Policy | 🍔 Counter Rule | 🎯 When to Choose It |
+| :--- | :--- | :--- |
+| **`TTL`** (Time To Live) | Auto-expire tray after $X$ seconds/minutes | **Mandatory safety net on EVERY key!** Prevents stale data & memory leaks forever. |
+| **`LRU`** (Least Recently Used) | Evict the item untouched for the longest time | **Industry Default (Redis default)!** Great for trending news, social feeds, and everyday apps. |
+| **`LFU`** (Least Frequently Used) | Evict the item with the lowest total access count | Great when permanent staples (top 1% classics, Instamart milk/eggs) shouldn't be evicted by one-off random scans! |
 
 ---
 
@@ -164,6 +182,13 @@ sequenceDiagram
     end
 ```
 
+| 💥 Disaster Name | 🔥 What Breaks | ✅ Exact Engineering Fixes |
+| :--- | :--- | :--- |
+| **`Cache Stampede`** | **1 ultra-hot key expires** $\to$ thousands simultaneously miss and hit DB to rebuild it. | **Mutex Lock / Request Coalescing** (1 worker rebuilds), **Probabilistic Early Refresh**, or background pre-refresh. |
+| **`Thundering Herd`** | **A massive crowd wakes up at the exact same instant** (cold cache restart, synchronized retry, lock release) overwhelming DB/services. | **Cache Pre-Warming** before traffic, **Singleflight Coalescing**, and **Randomized Backoff / Jitter**. |
+| **`Cache Penetration`** | Requests for **non-existent keys** (e.g., `id = -1`) always miss cache and pierce straight into DB. | **Bloom Filter** in front of cache + **Short-TTL Null Caching** + strict input validation. |
+| **`Cache Avalanche`** | **Thousands of keys expire at the exact same second** (or entire cache cluster crashes) dumping 100% load onto DB. | **Randomized TTL Jitter** (`base + rand()`), **Multi-Node Replicated Redis**, and DB Circuit Breakers. |
+
 ---
 
 ## 🗺️ Summary: The Multi-Layer Caching Stack
@@ -188,18 +213,48 @@ flowchart LR
 
 ## 🧭 What to Do & When to Do It
 
+| 🎯 Scenario | ✅ What to Do | 💡 Why |
+| :--- | :--- | :--- |
+| Read-heavy data (menus, profiles, product pages) | **`Cache-Aside`** + **`Redis`** + **`LRU`** | Safest default; only caches real demand and degrades cleanly if Redis blips. |
+| Updating a cached record on a DB write | Update DB first, then **DELETE** cache key | Deleting is far safer than overwriting cache concurrently (avoids stale race conditions!). |
+| Upcoming flash sale / IPL final / morning rush | Run **`Cache Warming`** + **`TTL Jitter`** | Prevents cold-start Thundering Herd and synchronized Avalanche expiries! |
+| High-frequency counters (views, likes, clicks) | Use **`Write-Back`** (batch flush) | Absorbs 100k writes/sec in RAM while protecting disk DB from melting. |
+| Strict bank balance / last-seat stock check | **DO NOT serve stale cache!** Hit DB or **`Write-Through`** | Stale money/stock causes financial loss and angry double-bookings! |
+
 ---
 
 ## 🧪 Practice Problems: Hot Counter Disaster Lab
+
+#### 🧪 Problem 1: The Midnight Flipkart Crash!
+**Scenario:** At 11:00 PM, an engineer runs a Cache Warming script loading 50,000 sale items into Redis — all with `EXPIRE 3600` (exact 1 hour). The sale starts smoothly at 11:05 PM, then at **12:00:00 AM sharp** the primary PostgreSQL database explodes to 100% CPU and crashes! Which disaster just happened and how do you fix it in 1 line?
+> **Disaster:** **Cache Avalanche!** All 50,000 keys expired at the exact same second (12:00:00 AM).  
+> **1-Line Fix:** Add **Randomized TTL Jitter**: `ttl = 3600 + random.randint(0, 600)` so keys expire smoothly over a 10-minute window instead of simultaneously!
+
+#### 🧪 Problem 2: Plankton's Negative ID Bot!
+**Scenario:** Plankton launches a script querying `GET /orders/999999991`, `/orders/999999992`, etc. (10,000 random non-existent IDs per second). Even though you have a giant Redis cluster with 99% normal hit rate, your PostgreSQL DB crashes! Why?
+> **Disaster:** **Cache Penetration!** None of those IDs exist in Redis OR PostgreSQL — so nothing gets cached, and 100% of Plankton's fake queries punch straight through to the database!  
+> **Fix:** Place a **Bloom Filter** in front of the cache (instantly rejecting non-existent IDs in memory) AND/OR cache **`NULL` / "Not Found"** results with a short TTL (e.g., 60s), plus rate-limit the attacker!
+
+#### 🧪 Problem 3: Why Delete Instead of Update on Cache-Aside Writes?
+**Scenario:** Two users update the same product price concurrently: Request A writes `₹100` to DB, Request B writes `₹200` to DB 1 ms later. Request B finishes updating Redis to `₹200` first, then slightly delayed Request A overwrites Redis with `₹100`! Now DB says `₹200` while Redis serves `₹100` for an hour! How do you avoid this race?
+> **Cause:** Out-of-order concurrent cache overwrites leaving permanent stale data.  
+> **Fix:** Follow the golden rule of Cache-Aside writes: **Update the Database first, then `DELETE` (invalidate) the cache key** (and always keep a sensible **TTL** as a final safety net!). Next read lazily repopulates the true DB value (`₹200`)!
+
+#### 🧪 Problem 4: The Hot Virat Kohli Profile!
+**Scenario:** During an IPL match, 50,000 fans/sec view one single celebrity profile key. Its 5-minute TTL expires — and instantly 50,000 requests slam the database for that ONE single row! Which disaster is this, and how do you stop it?
+> **Disaster:** **Cache Stampede!** (One single hot key expiring under massive concurrency).  
+> **Fix:** Use a **Distributed Mutex Lock / Singleflight Request Coalescing** (only 1 thread queries DB while others wait briefly) OR **Background Early Refresh** (refresh the hot key asynchronously before its TTL actually hits 0!).
 
 ---
 
 ## 🎥 Watch Next (Curated Playlist)
 
-- [ByteByteGo — Caching Pitfalls Every Developer Should Know](https://www.youtube.com/watch?v=wh98s0XhMmQ)
-- [Hello Interview — 4 Ways to Fix Cache Stampede](https://www.youtube.com/watch?v=MPFkGLZGe9M)
-- [Gaurav Sen — What are Distributed CACHES and how do they manage DATA CONSISTENCY?](https://www.youtube.com/watch?v=U3RkDLtS7uY)
-- [Cache Eviction Policies | LRU, LFU, FIFO, TTL](https://www.youtube.com/watch?v=ZqI7i3v4baQ)
+| 🎬 Video & Creator | ⏱️ Focus | 👀 What to Watch For |
+| :--- | :---: | :--- |
+| [**Caching Pitfalls Every Developer Should Know**](https://www.youtube.com/watch?v=wh98s0XhMmQ) — *ByteByteGo* | `Full Video` | Visual goldmine covering **Thundering Herd, Penetration, Avalanche, and Hot Keys**. |
+| [**4 Ways to Fix Cache Stampede**](https://www.youtube.com/watch?v=MPFkGLZGe9M) — *Hello Interview* | `Full Video` | Deep interview walkthrough of **Mutex Locks, Request Coalescing, Early Refresh, & Stale-While-Revalidate**. |
+| [**What are Distributed CACHES and how do they manage DATA CONSISTENCY?**](https://www.youtube.com/watch?v=U3RkDLtS7uY) — *Gaurav Sen* | `Full Video` | Great intuition on **Write-Through, Write-Back, Eviction, and Distributed Cache Consistency**. |
+| [**Cache Eviction Policies \| LRU, LFU, FIFO, TTL**](https://www.youtube.com/watch?v=ZqI7i3v4baQ) — *System Design* | `Full Video` | Clean visual breakdown comparing TTL, LRU, LFU, and FIFO eviction policies. |
 
 > **Technical Reference:** [07.1-caching-deep-dive.md](07.1-caching-deep-dive.md)
 

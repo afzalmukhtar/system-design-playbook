@@ -36,6 +36,13 @@ flowchart LR
     end
 ```
 
+| Dimension | ⬆️ **`Vertical Scaling`** (Bigger Grill) | ➡️ **`Horizontal Scaling`** (More Fry Cooks) |
+| :--- | :--- | :--- |
+| **How It Works** | Add more CPU, RAM, or faster SSDs to **one machine**. | Add **more machines** running identical copies of your app. |
+| **Complexity** | **Dead simple** — zero code changes required. | Requires traffic splitting & careful state management. |
+| **Scaling Limit** | Hits a hard physical & cost ceiling quickly. | Practically unlimited (add 10 or 10,000 servers). |
+| **Failure Impact** | **Single Point of Failure (SPOF)** — 1 crash = 100% outage. | **High Availability** — if 1 server dies, others stay online. |
+
 ---
 
 ## Chapter 2: The Apron-Pocket Disaster!
@@ -64,6 +71,11 @@ sequenceDiagram
     Jim-->>Pearl: ❌ 401 Unauthorized! "Who are you?!"
 ```
 
+| 🍔 Bikini Bottom Story | 💻 Engineering Term | 🧠 What It Means |
+| :--- | :--- | :--- |
+| Cook keeping customer info in their private apron pocket | **`Stateful Server`** | Stores user session/cart data in **local machine memory (RAM)** — breaks when traffic hits another server. |
+| Any interchangeable cook who keeps zero private notes | **`Stateless Server`** | Stores **zero client memory locally** — any server can serve any user's next request seamlessly! |
+
 ---
 
 ## Chapter 3: The Band-Aid Fix ("Go Back to SpongeBob!")
@@ -83,6 +95,10 @@ flowchart LR
     P1["🐋 Pearl + 40 Friends"] -->|"Pinned via Cookie"| SB["🧽 Server 1 (OVERLOADED! 🔥)<br/>If it crashes → ALL 41 sessions LOST!"]
     P2["🐟 2 Quiet Fish"] -->|"Pinned"| JIM["👨‍🍳 Server 2 (Mostly Idle 😴)"]
 ```
+
+| 🍔 Bikini Bottom Story | 💻 Engineering Term | 🧠 What It Means |
+| :--- | :--- | :--- |
+| Forcing a fish to always return to the exact same cook | **`Sticky Sessions`** (Session Affinity) | Pins a user to one specific backend server via cookie/IP. Easy short-term patch, *but* causes uneven load and wipes sessions on crashes or deploys. |
 
 ---
 
@@ -111,6 +127,10 @@ flowchart LR
     S2 <-->|"Read/Write in <1ms"| REDIS
     S3 <-->|"Read/Write in <1ms"| REDIS
 ```
+
+| 🍔 Bikini Bottom Story | 💻 Engineering Term | 🧠 What It Means |
+| :--- | :--- | :--- |
+| Shared Magnetic Wall Board every cook reads instantly | **`Shared Session Store`** (e.g., **Redis**) | An external, ultra-fast in-memory store holding user sessions so all app servers stay **stateless** and interchangeable. |
 
 ---
 
@@ -151,6 +171,13 @@ sequenceDiagram
     end
 ```
 
+| Feature | 🎟️ **`Session + Redis`** (Coat-Check Stub) | 👑 **`JWT`** (Wax-Sealed Wristband) |
+| :--- | :--- | :--- |
+| **Where State Lives** | On the server (Redis). Client holds only an opaque ID. | Inside the signed token carried by the client! |
+| **Lookup Cost** | 1 ultra-fast Redis lookup (~1 ms) per request. | **Zero DB/Redis lookups** — verified purely by math! |
+| **Instant Logout / Ban** | **Instant!** Just delete the session key from Redis. | **Hard!** Valid until expiration unless you add a short TTL + Refresh Token or denylist. |
+| **Important Security Trap** | Payload stays hidden on server. | **JWTs are signed, NOT encrypted!** Anyone can Base64-decode the payload — never put passwords inside! |
+
 ---
 
 ## 🗺️ Summary: How Stateless Scaling Unlocks Growth
@@ -180,17 +207,41 @@ flowchart LR
 
 ## 🧭 What to Do & When to Do It
 
+| 🎯 Situation | ✅ What to Do | 💡 Why |
+| :--- | :--- | :--- |
+| Early startup (10–2,000 users) hitting slowness | **`Vertical Scale`** first | Upgrading from 2 CPU $\to$ 8 CPU takes 2 minutes and requires zero architecture rewrites! |
+| Need 99.99% uptime or handling huge traffic spikes | Go **`Stateless`** + **`Horizontal Scale`** | Eliminates Single Point of Failure and lets you auto-scale smoothly. |
+| Need instant "Log Out All Devices" security | Use **`Session + Redis`** (or short JWT + Refresh Token) | Deleting a Redis key revokes stolen sessions immediately. |
+| High-scale APIs across many independent microservices | Use **`JWT`** (short 15m access + refresh) | Removes central auth bottleneck while keeping compromise windows tiny. |
+
 ---
 
 ## 🧪 Practice Problems: Krusty Krab Scaling Lab
+
+#### 🧪 Problem 1: The Vanishing Shopping Carts!
+**Scenario:** Mr. Krabs scaled horizontally to 4 app servers. Every time he deploys a new app update (restarting servers one by one), 25% of customers suddenly get logged out and lose their food carts! What's wrong?
+> **Cause:** The app servers are still **Stateful** (storing sessions/carts in local server RAM, likely relying on Sticky Sessions). Restarting a server wipes its local RAM!  
+> **Fix:** Externalize sessions and carts to a **Shared Session Store (Redis)** so app servers become completely stateless and can restart anytime without dropping users.
+
+#### 🧪 Problem 2: Plankton's 7-Day Free Ride!
+**Scenario:** An engineer issues JWTs valid for **30 days** with no refresh token or denylist. Plankton compromises a VIP account on Day 1. Even after Mr. Krabs clicks *"Ban Plankton"* in the admin panel, Plankton keeps placing orders for 29 more days! Why?
+> **Cause:** Pure JWTs are verified locally using the signature + expiry date — servers never check the database to see if the user was banned!  
+> **Fix:** Keep JWT access tokens **short-lived (5–15 minutes)** paired with a database/Redis-stored **Refresh Token** (which you revoke on ban), OR maintain a lightweight Redis revocation list for banned token IDs!
+
+#### 🧪 Problem 3: Secret Formula Leaked in a Wristband!
+**Scenario:** An intern stores the user's private home address and internal secret flag inside a JWT payload thinking *"It's scrambled gibberish anyway!"* Why is this a severe security bug?
+> **Cause:** Standard JWTs are only **Base64URL-encoded** and cryptographically **signed** (tamper-proof), **NOT encrypted!** Anyone can paste a JWT into `jwt.io` and read every single field in plain English.  
+> **Fix:** Only put non-sensitive identifiers (`user_id`, `role`, `exp`) inside a JWT — never passwords, PII, or secrets!
 
 ---
 
 ## 🎥 Watch Next (Curated Playlist)
 
-- [Maddy Zhang — 900+ hours of Learning System Design in 9 Minutes (00:59 Statelessness)](https://www.youtube.com/watch?v=3Pusamd6BO4)
-- [Fireship — Session vs Token Authentication in 100 Seconds](https://www.youtube.com/watch?v=UBUNrFtufWo)
-- [ByteByteGo — Session Vs JWT: The Differences You May Not Know!](https://www.youtube.com/watch?v=fyTxwIa-1U0)
+| 🎬 Video & Creator | ⏱️ Timestamp | 👀 What to Watch For |
+| :--- | :---: | :--- |
+| [**900+ hours of Learning System Design in 9 Minutes**](https://www.youtube.com/watch?v=3Pusamd6BO4) — *Maddy Zhang* | `00:59+` | Crystal-clear visual on **Statelessness** and why horizontal scaling fails without it. |
+| [**Session vs Token Authentication in 100 Seconds**](https://www.youtube.com/watch?v=UBUNrFtufWo) — *Fireship* | `Full Video` | Lightning-fast recap comparing **Session Cookies vs. JWT Tokens**. |
+| [**Session Vs JWT: The Differences You May Not Know!**](https://www.youtube.com/watch?v=fyTxwIa-1U0) — *ByteByteGo* | `Full Video` | Deep dive on **revocation, horizontal scaling, and security trade-offs** between Sessions and JWTs. |
 
 > **Technical Reference:** [03.1-scaling-basics.md](03.1-scaling-basics.md)
 

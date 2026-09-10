@@ -39,6 +39,12 @@ flowchart LR
     APP -->|"90% Heavy Reads &<br/>Analytics"| R1 & R2 & R3
 ```
 
+| 🍔 Bikini Bottom Story | 💻 Engineering Term | 🧠 What It Means |
+| :--- | :--- | :--- |
+| Master Ledger + 3 Read-Only Photocopy Ledgers | **`Primary + Read Replicas`** | All writes hit the **Primary**; read traffic scales horizontally across multiple read-only replicas (also doubles as failover backup!). |
+| Half-second delay before photocopy updates | **`Replication Lag`** | In async replication, replicas briefly trail the primary — causing momentary stale reads (eventual consistency). |
+| Routing Pearl's own refresh back to Master for 5s | **`Read-Your-Own-Writes`** | Routes a user's immediate post-write reads to the Primary (or tracks replication offset) so users never think their save vanished! |
+
 ---
 
 ## Chapter 2: One Single Book Physically Explodes — Time to Slice It!
@@ -73,6 +79,12 @@ flowchart TD
     ROUTER -->|"Shard 3"| S3[("🗄️ Pantry Shard 3<br/>25% of Users + Writes")]
     ROUTER -->|"Shard 4"| S4[("🗄️ Pantry Shard 4<br/>25% of Users + Writes")]
 ```
+
+| 💻 Strategy | ✅ Superpower | ⚠️ Pain Point | 🎯 Best Fit |
+| :--- | :--- | :--- | :--- |
+| **`Range-Based`** | Super fast range queries (`date BETWEEN X AND Y`). | **Severe Hotspots!** (e.g., sharding by date puts 100% of today's traffic on 1 shard!). | Time-series archives with cold older partitions. |
+| **`Hash-Based`** (Consistent Hash) | **Evenest possible distribution** across all shards! | Range queries must scatter-gather across every shard. | User accounts, orders, feeds (Discord, Instagram, Notion). |
+| **`Geo / Directory`** | Keeps Indian users on India shards (low latency + data residency laws!); easy custom moves. | Directory lookup table itself must be fast, cached, and highly available. | Global apps (Uber cities, Swiggy zones, B2B multi-tenant SaaS). |
 
 ---
 
@@ -145,6 +157,12 @@ sequenceDiagram
     W1->>Redis: Atomic Lua Script: IF val == "uuid_1" THEN DEL lock:payout_99 🔓
 ```
 
+| 💻 Mechanism | 🧠 How It Works | ⚠️ Crucial Safety Detail |
+| :--- | :--- | :--- |
+| **`Redis SET NX PX`** | Atomic single-command acquire: set key **only if Not eXists** (`NX`) with mandatory **TTL expiry** (`PX`). | Always store a unique `owner_uuid` and release via an **atomic Lua script** (check owner before `DEL`)! |
+| **`Redlock`** | Acquires the lock across a **quorum (majority, e.g., 3 of 5)** independent Redis masters so 1 Redis crash doesn't break locking. | Still vulnerable to extreme GC pauses/clock jumps for strict financial correctness — pair with **Fencing Tokens** or ZooKeeper/etcd when 100% safety is mandatory! |
+| **`Fencing Tokens`** | Lock service issues a strictly increasing integer (`#42`, `#43`); DB rejects writes with older tokens. | Protects against a paused worker waking up after its lock TTL expired and corrupting newer data! |
+
 ---
 
 ## 🗺️ Summary: The Full Database Scaling Ladder
@@ -170,18 +188,43 @@ flowchart LR
 
 ## 🧭 What to Do & When to Do It
 
+| 🎯 Bottleneck You Hit | ✅ Best Fix | 💡 Why |
+| :--- | :--- | :--- |
+| Heavy read traffic & slow analytics queries | **`Read Replicas`** + **`Redis Cache`** | Zero app redesign; offloads 90% of reads cleanly. |
+| User edits profile & sees stale old data 1s later | **`Read-Your-Own-Writes`** | Route user's reads to Primary briefly after a write. |
+| Primary DB maxed out on **WRITES** or exceeds 5–10 TB | **`Horizontal Sharding`** | Splits both write QPS and storage across independent primaries. |
+| Picking a Shard Key | Choose high-cardinality key matching **90% of queries** (e.g., `user_id` or `tenant_id`) | Eliminates slow cross-shard joins and minimizes hotspots! |
+| Preventing duplicate cron jobs / multi-service races | **`Redis Distributed Lock`** (`SET NX PX` + Lua + Fencing Token) | Coordinates mutual exclusion cleanly across independent microservices. |
+
 ---
 
 ## 🧪 Practice Problems: Multi-Pantry Scaling Lab
+
+#### 🧪 Problem 1: The Terrible Shard Key!
+**Scenario:** An engineer shards the Krusty Krab's `orders` table by **`order_date`** (Shard 1 = Jan–Mar, Shard 2 = Apr–Jun, Shard 3 = Jul–Sep, Shard 4 = Oct–Dec). It is currently December 16th — and Shard 4 is crashing at 100% CPU while Shards 1, 2, and 3 sit at 1% CPU! Why?
+> **Cause:** Classic **Range-Sharding Hotspot!** 99% of active orders happen *today*, so sharding by date dumps virtually 100% of live writes onto ONE single current shard!  
+> **Fix:** Shard by a high-cardinality, evenly distributed key like **`hash(user_id)`** or **`hash(order_id)`** (or `city_id` if regional) so today's writes spread across ALL 4 shards!
+
+#### 🧪 Problem 2: The Stale Order Confirmation!
+**Scenario:** A customer places a Swiggy order (written to the Primary DB) and is immediately redirected to `/orders/latest` (which queries a Read Replica). Due to 400ms of Replication Lag, the customer sees *"You have no active orders!"* and panics! How do you fix this?
+> **Cause:** Async **Replication Lag** broke Read-Your-Own-Writes consistency.  
+> **Fix:** For critical post-write flows (like immediately viewing an order you just placed, or for 5 seconds after a user's write), route reads to the **Primary DB** (or return the newly created order object directly in the `201 Created` response)!
+
+#### 🧪 Problem 3: The Expired Redis Lock Disaster!
+**Scenario:** Worker 1 grabs a Redis lock with a `5-second TTL` to deduct ₹10,000. Worker 1 hits a sudden 7-second Java GC freeze! At Second 5, Redis auto-expires the lock, so Worker 2 grabs the lock and deducts ₹10,000. At Second 7, Worker 1 wakes up unaware its lock expired and ALSO deducts ₹10,000! How do you prevent this?
+> **Cause:** TTL-based distributed locks cannot guarantee safety by themselves against process pauses.  
+> **Fix:** Use **Fencing Tokens** (an auto-incrementing number issued with each lock grant — Worker 1 gets `#10`, Worker 2 gets `#11`; the DB checks `token > last_seen_token` and rejects Worker 1's stale `#10` write!) AND make payment writes **Idempotent**!
 
 ---
 
 ## 🎥 Watch Next (Curated Playlist)
 
-- [Kiki's Bytes — How Notion Scaled to 100 Million Users Without Their Database Exploding](https://www.youtube.com/watch?v=HruBoinmPBA)
-- [Kiki's Bytes — How Figma Scaled To 10 Million Users](https://www.youtube.com/watch?v=Ujoo2_ZodSw)
-- [Kiki's Bytes — How Uber Saved Millions in Database Costs](https://www.youtube.com/watch?v=0cmpTMv_D1o)
-- [Kiki's Bytes — This single query costs $1,000,000 a month!](https://www.youtube.com/watch?v=Ckdw7L3JWrg)
+| 🎬 Video & Creator | ⏱️ Focus | 👀 What to Watch For |
+| :--- | :---: | :--- |
+| [**How Notion Scaled to 100 Million Users Without Their Database Exploding**](https://www.youtube.com/watch?v=HruBoinmPBA) — *Kiki's Bytes* | `Full Video` | Real production case study on **Logical vs. Physical Sharding & picking the right Shard Key!** |
+| [**How Figma Scaled To 10 Million Users**](https://www.youtube.com/watch?v=Ujoo2_ZodSw) — *Kiki's Bytes* | `Full Video` | Walks through the exact scaling ladder: **Vertical $\to$ Partitioning $\to$ Horizontal Sharding!** |
+| [**How Uber Saved Millions in Database Costs**](https://www.youtube.com/watch?v=0cmpTMv_D1o) — *Kiki's Bytes* | `Full Video` | Real-world insights on **Read Replicas, caching, and database storage scaling**. |
+| [**This single query costs $1,000,000 a month!**](https://www.youtube.com/watch?v=Ckdw7L3JWrg) — *Kiki's Bytes* | `Full Video` | Why optimizing queries, indexes, and avoiding scatter-gather scans saves millions before sharding! |
 
 > **Technical Reference:** [08.1-database-scaling-sharding.md](08.1-database-scaling-sharding.md)
 

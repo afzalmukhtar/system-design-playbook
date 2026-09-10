@@ -27,6 +27,13 @@ flowchart LR
     NOSQL --> GR["🕸️ Graph (Neo4j)<br/>Social friends & fraud rings"]
 ```
 
+| Dimension | 📒 **`SQL`** (Mr. Krabs' Ruled Ledger) | 🗂️ **`NoSQL`** (Flexible Folders & Lockers) |
+| :--- | :--- | :--- |
+| **Schema / Shape** | **Strict, predefined tables** with foreign-key relationships. | **Flexible / schemaless** (JSON docs, key-value, graphs, columns). |
+| **Consistency** | **Rock-solid ACID transactions** out of the box. | Often prioritizes speed & horizontal scale (tunable / eventual consistency). |
+| **Queries** | Powerful multi-table `JOIN`s & complex ad-hoc reporting. | Fast lookups by primary key or pre-shaped access patterns; weak joins. |
+| **Examples** | PostgreSQL, MySQL, Oracle, SQL Server. | MongoDB (Doc), Redis/DynamoDB (KV), Cassandra (Wide-Col), Neo4j (Graph). |
+
 ---
 
 ## Chapter 2: Mr. Krabs' Four Sacred Vault Rules
@@ -43,6 +50,13 @@ Furious, Mr. Krabs carves **4 Non-Negotiable Vault Rules** into solid granite ri
 4. **Carved in Permanent Ink:** Once Squidward stamps **"DONE!"**, even if a hurricane blows the roof off 1 millisecond later, that record is permanently saved on fireproof parchment and will NEVER disappear!
 
 ### 🔧 Tech Review: `ACID` Properties
+
+| Letter | 💻 Official Term | 🦀 Mr. Krabs' Vault Rule | 🧠 What It Guarantees |
+| :---: | :--- | :--- | :--- |
+| **`A`** | **Atomicity** | All-or-Nothing | Every step in a transaction succeeds together, or **all steps roll back** completely on error. |
+| **`C`** | **Consistency** | Never Break the Math | Database constraints (e.g., `stock >= 0`, unique keys) are preserved before and after every transaction. |
+| **`I`** | **Isolation** | Don't Collide Mid-Work | Concurrent transactions execute safely without corrupting each other's intermediate states. |
+| **`D`** | **Durability** | Carved in Permanent Ink | Once committed (written to Write-Ahead Log / disk), data survives crashes and power outages permanently. |
 
 ---
 
@@ -75,6 +89,12 @@ flowchart TD
     LEAF -->|"Direct Jump!"| ROW["✅ Exact Order Row on Disk (3 Hops!)"]
 ```
 
+| Operation | ❌ Without Index (Full Table Scan) | ✅ With B-Tree Index |
+| :--- | :--- | :--- |
+| **Finding 1 Row in 1M** | Checks up to **1,000,000 rows** — $O(N)$ | Checks ~**3–4 tree levels** — $O(\log N)$ |
+| **Range Queries (`BETWEEN`)** | Scans entire table every time. | **Ultra-fast!** Leaf nodes are linked sequentially so scanning ranges is effortless. |
+| **Write Speed (`INSERT/UPDATE`)** | Fast (just append row). | Slightly slower (must also update every index on that table!). |
+
 ---
 
 ## Chapter 4: Peeking Over Squidward's Shoulder While He Writes!
@@ -88,6 +108,13 @@ Remember **Isolation** (`I` in ACID)? Now 5 cooks are reading and writing the Ma
 Mr. Krabs can dial his **Ledger Strictness Knob** from *Fast & Loose* all the way up to *One-at-a-Time Strict*:
 
 ### 🔧 Tech Review: `Transaction Isolation Levels`
+
+| 🔒 Isolation Level | Dirty Read | Non-Repeatable | Phantom Read | ⚡ Speed vs. Safety |
+| :--- | :---: | :---: | :---: | :--- |
+| **`Read Uncommitted`** | ⚠️ Possible | ⚠️ Possible | ⚠️ Possible | Fastest; almost never used in production. |
+| **`Read Committed`** | ✅ Blocked | ⚠️ Possible | ⚠️ Possible | **Default in PostgreSQL & Oracle!** Great everyday balance. |
+| **`Repeatable Read`** | ✅ Blocked | ✅ Blocked | ⚠️ Possible* | **Default in MySQL InnoDB** (snapshot view of rows; MySQL & Postgres MVCC prevent most phantoms too!). |
+| **`Serializable`** | ✅ Blocked | ✅ Blocked | ✅ Blocked | **Strictest!** Runs as if strictly one-by-one — slowest under heavy concurrency. |
 
 ---
 
@@ -150,6 +177,13 @@ sequenceDiagram
     end
 ```
 
+| Dimension | 🔒 **`Pessimistic Locking`** (`SELECT ... FOR UPDATE`) | 🏷️ **`Optimistic Locking`** (`WHERE version = ?`) |
+| :--- | :--- | :--- |
+| **Philosophy** | *"Assume a collision WILL happen — lock upfront!"* | *"Assume collisions are rare — check right when saving!"* |
+| **Concurrency / Speed** | Lower (threads block waiting for locks; risks deadlocks). | **High throughput!** Zero DB locks held while users browse/think. |
+| **Under Heavy Contention** | **Shines!** Clean queue; no wasted retries. | Struggles — 999 users fail & retry endlessly on the same hot row! |
+| **Best Used For** | Flash-sale inventory, bank transfers, IRCTC/BookMyShow last seats. | User profile edits, Notion docs, low-conflict e-commerce carts. |
+
 ---
 
 ## Chapter 6: The Kitchen Mexican Standoff!
@@ -202,18 +236,48 @@ flowchart LR
 
 ## 🧭 What to Do & When to Do It
 
+| 🎯 Scenario | ✅ What to Do | 💡 Why |
+| :--- | :--- | :--- |
+| Unsure whether to pick SQL or NoSQL for a new app | Default to **`PostgreSQL (SQL)`** | Handles ACID, joins, AND even flexible JSONB columns gracefully for 90% of apps! |
+| Slow `WHERE user_id = ?` query scanning millions of rows | Add a **`B-Tree Index`** | Cuts lookup work from $1{,}000{,}000$ rows down to ~3 tree hops! |
+| High-contention flash sale / bank transfer / last ticket | Use **`Pessimistic Locking`** (`FOR UPDATE`) or atomic `UPDATE ... WHERE stock > 0` | Prevents negative inventory and endless retry storms. |
+| Low-contention profile edits, collaborative forms | Use **`Optimistic Locking`** (`version` column) | Zero database row lock contention; scales smoothly. |
+| Preventing Deadlocks when locking 2+ rows (e.g., Bank A $\leftrightarrow$ B) | Lock rows in **consistent sorted ID order** (`min(id)` first!) | Eliminates circular wait cycles mathematically! |
+
 ---
 
 ## 🧪 Practice Problems: Master Pantry Lab
+
+#### 🧪 Problem 1: The Negative Inventory Bug!
+**Scenario:** During a ₹1 Krabby Patty flash sale (10 patties in stock), 500 users click *"Buy"* at once. Your engineer checks `SELECT stock` in Python, sees `stock > 0`, and then runs `UPDATE stock = stock - 1`. At the end of the minute, the database shows `stock = -42`! What went wrong and what are TWO clean fixes?
+> **Cause:** Classic **Check-Then-Act Race Condition** — dozens of concurrent requests all read `stock = 1` before any of them committed the decrement!  
+> **Fix 1 (Pessimistic Lock):** Wrap inside a transaction using `SELECT stock FROM items WHERE id = 1 FOR UPDATE;` before checking and updating.  
+> **Fix 2 (Atomic Conditional Update):** Run a single atomic SQL statement: `UPDATE items SET stock = stock - 1 WHERE id = 1 AND stock > 0;` and check if `affected_rows == 1`!
+
+#### 🧪 Problem 2: The Index Overload Slowdown!
+**Scenario:** Excited about how fast B-Tree indexes are, an intern adds **15 separate indexes** to every single column on your write-heavy `orders` table. Suddenly, placing new orders becomes **5x slower** and disk usage triples! Why?
+> **Cause:** Every single `INSERT`, `UPDATE`, or `DELETE` must update **ALL 15 B-Tree structures** on disk (write amplification)!  
+> **Fix:** Only index columns actually used in high-frequency `WHERE`, `JOIN`, or `ORDER BY` clauses — never blindly index every column!
+
+#### 🧪 Problem 3: The Mutual Transfer Deadlock!
+**Scenario:** At the exact same millisecond, Pearl transfers ₹100 to Patrick (locks Pearl $\to$ requests Patrick) AND Patrick transfers ₹50 to Pearl (locks Patrick $\to$ requests Pearl). Both transactions freeze! How do you permanently eliminate this deadlock in 2 lines of logic?
+> **Fix:** Always acquire account row locks in **deterministic ascending `account_id` order!** If Pearl is ID `101` and Patrick is ID `205`, BOTH transfers lock ID `101` first, then ID `205` second — making circular deadlocks impossible!
+
+#### 🧪 Problem 4: Locking Across User Think Time!
+**Scenario:** On a flight booking site, an engineer starts a PostgreSQL transaction with `SELECT ... FOR UPDATE` the moment a user *clicks* Seat 12A, holding that DB lock open for **10 minutes** while the user hunts for their credit card! Why does this destroy the database?
+> **Cause:** Holding an active database transaction & row lock open across human think-time exhausts your entire DB connection pool and stalls vacuuming/other queries within seconds!  
+> **Fix:** Never hold DB transactions open across user think-time! Instead, commit a short **application-level temporary reservation** (e.g., `status = 'HELD', held_until = NOW() + 10 min` or a Redis TTL lock) in milliseconds, releasing the DB connection immediately!
 
 ---
 
 ## 🎥 Watch Next (Curated Playlist)
 
-- [ByteMonk — Why Netflix, Instagram, and Twitter Pick Different Databases](https://www.youtube.com/watch?v=XjHZCprrEgk)
-- [ByteByteGo — ACID Properties in Databases With Examples](https://www.youtube.com/watch?v=GAe5oB742dw)
-- [AuraTech — Optimistic vs Pessimistic Locking Explained](https://www.youtube.com/watch?v=raYmlKJPRc0)
-- [Redhwan Nacef — Database Locks Explained | With Real-World E-Commerce Example](https://www.youtube.com/watch?v=Juq20LYXpSU)
+| 🎬 Video & Creator | ⏱️ Focus | 👀 What to Watch For |
+| :--- | :---: | :--- |
+| [**Why Netflix, Instagram, and Twitter Pick Different Databases**](https://www.youtube.com/watch?v=XjHZCprrEgk) — *ByteMonk* | `Full Video` | Connects **SQL vs. NoSQL types** directly to real production workloads. |
+| [**ACID Properties in Databases With Examples**](https://www.youtube.com/watch?v=GAe5oB742dw) — *ByteByteGo* | `Full Video` | Super visual breakdown of **Atomicity, Consistency, Isolation, and Durability**. |
+| [**Optimistic vs Pessimistic Locking Explained**](https://www.youtube.com/watch?v=raYmlKJPRc0) — *AuraTech* | `Full Video` | Clean animations of **`FOR UPDATE` vs. Version Checking**. |
+| [**Database Locks Explained \| With Real-World E-Commerce Example**](https://www.youtube.com/watch?v=Juq20LYXpSU) — *Redhwan Nacef* | `Full Video` | Walks step-by-step through preventing **double-booking the last inventory item**! |
 
 > **Technical Reference:** [06.1-databases-and-locking.md](06.1-databases-and-locking.md)
 

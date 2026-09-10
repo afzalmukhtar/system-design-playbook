@@ -28,6 +28,11 @@ flowchart LR
     end
 ```
 
+| 💻 Official Term | 🐙 Krusty Krab Role | 🧠 Exact Difference |
+| :--- | :--- | :--- |
+| **`Reverse Proxy`** | Front-door curtain hiding even **1 single kitchen** | Sits in front of backend server(s) to hide internal IPs, handle SSL/TLS decryption, compress responses, or cache static files — **even if there is only 1 server behind it!** |
+| **`Load Balancer`** | Front-door host splitting crowds across **many cooks** | A specialized Reverse Proxy whose primary job is **distributing traffic across multiple healthy servers** (e.g., NGINX, HAProxy, AWS ALB/NLB). |
+
 ---
 
 ## Chapter 2: Glancing at the Outside vs. Reading Inside the Order Slip
@@ -54,6 +59,13 @@ flowchart LR
     L7 -->|"/milkshakes"| M["🥤 Shake Pool"]
 ```
 
+| Feature | ⚡ **`L4 Load Balancer`** (Network/Transport) | 🧠 **`L7 Load Balancer`** (Application) |
+| :--- | :--- | :--- |
+| **What It Sees** | Only IP addresses & TCP/UDP Ports. | Full HTTP details: URL paths, headers, cookies, HTTP verbs. |
+| **Speed** | Ultra-fast, lowest CPU overhead (no decryption needed). | Slightly heavier (terminates TLS & parses HTTP), still millisecond-fast. |
+| **Smart Routing** | No — treats all traffic identically. | **Yes!** Route `/api/payments` vs. `/api/search`, A/B tests, mobile vs. web. |
+| **Real-World Examples** | AWS NLB (Network Load Balancer), gaming/raw TCP. | AWS ALB (Application Load Balancer), NGINX, Cloudflare, Envoy. |
+
 ---
 
 ## Chapter 3: How Squidward Picks Which Cook Gets the Next Fish
@@ -67,6 +79,12 @@ Standing at the door, Squidward tests three routing rules as different problems 
    - **Fix:** Always glance into the kitchen and send the next customer to whichever cook currently has the **fewest active pans sizzling**!
 
 ### 🔧 Tech Review: `Load Balancing Algorithms`
+
+| 💻 Algorithm | 🐙 Krusty Krab Rule | 🎯 Best Used When |
+| :--- | :--- | :--- |
+| **`Round Robin`** | Strict turn-taking: `1 -> 2 -> 3 -> 1` | All servers have identical hardware & similar fast request times. |
+| **`Weighted Round Robin`** | Faster cooks get 3x more turns than slow ones | Mixed server sizes (e.g., 16-core machines alongside 4-core machines). |
+| **`Least Connections`** | Send to cook with fewest active orders right now | **Variable request durations** (heavy reports, LLM calls, WebSockets, checkout). |
 
 ---
 
@@ -154,6 +172,11 @@ flowchart LR
     end
 ```
 
+| 🍔 Bikini Bottom Story | 💻 Engineering Term | 🧠 What It Means |
+| :--- | :--- | :--- |
+| Circular Clock Wheel (walk clockwise to first cook) | **`Consistent Hashing`** | Maps both servers and keys onto a circular hash ring so adding/removing a server only moves $\approx \frac{1}{N}$ of keys instead of reshuffling everything! |
+| 100 scattered name-tags per cook around the clock | **`Virtual Nodes (VNodes)`** | Places each physical server at dozens/hundreds of points on the ring to eliminate uneven hotspots and spread failover smoothly! |
+
 ---
 
 ## 🗺️ Summary: Squidward's Complete Traffic Control System
@@ -177,17 +200,42 @@ flowchart LR
 
 ## 🧭 What to Do & When to Do It
 
+| 🎯 Situation | ✅ What to Do | 💡 Why |
+| :--- | :--- | :--- |
+| Routing HTTP APIs by URL path (`/orders` vs `/search`) | Use an **`L7 Load Balancer`** | Can inspect paths, headers, and cookies for smart routing. |
+| Ultra-high-throughput raw TCP/UDP (gaming, IoT) | Use an **`L4 Load Balancer`** | Minimal CPU overhead; handles millions of packets/sec. |
+| Mix of fast (10ms) and slow (5s AI/DB) requests | Use **`Least Connections`** | Stops slow requests from piling up unfairly on one unlucky server. |
+| Distributing requests across stateful caches / shards | Use **`Consistent Hashing + VNodes`** | Adding/removing a node only remaps $\approx 1/N$ of keys, avoiding cache stampedes! |
+| Wait — what if Squidward himself faints?! | Run **2+ Load Balancers** (Active-Active / Active-Passive) | Never let your Load Balancer become a brand-new Single Point of Failure! |
+
 ---
 
 ## 🧪 Practice Problems: Squidward's Routing Lab
+
+#### 🧪 Problem 1: The Load Balancer ITSELF Crashed!
+**Scenario:** Mr. Krabs now has 10 healthy fry cooks behind ONE Squidward Load Balancer. Suddenly, Squidward passes out playing his clarinet — and the entire Krusty Krab goes 100% offline even though all 10 cooks are fine! How do real systems fix this?
+> **Cause:** A single Load Balancer is a **Single Point of Failure (SPOF)**!  
+> **Fix:** Deploy redundant Load Balancers in **Active-Passive** (with a floating IP / heartbeat failover) or **Active-Active** behind **DNS Round-Robin / Anycast IP** (cloud ALBs/NLBs handle this multi-AZ redundancy automatically!).
+
+#### 🧪 Problem 2: The Zombie Server Bug!
+**Scenario:** Your Load Balancer checks `GET /health` every 5 seconds and gets `200 OK` from Server 3 — yet every real customer sent to Server 3 gets a `500 Database Connection Failed` error! Why didn't the health check catch it?
+> **Cause:** A "shallow" health check that just blindly returns `200 OK` even when Server 3 lost its connection to the database/Redis.  
+> **Fix:** Implement a lightweight **readiness probe** (checking critical dependencies or failing fast) so broken instances are removed from the Load Balancer rotation — while avoiding heavy queries inside `/health` that could overload the DB!
+
+#### 🧪 Problem 3: Why Virtual Nodes Matter!
+**Scenario:** You set up Consistent Hashing with 4 cache servers (no Virtual Nodes). When Server 2 crashes, Server 3 suddenly spikes to 200% load and crashes too — triggering a chain reaction (cascading failure) that kills all 4 servers! How would Virtual Nodes have saved you?
+> **Cause:** Without Virtual Nodes, 100% of Server 2's keys dumped onto its **single clockwise neighbor (Server 3)**, doubling Server 3's load overnight.  
+> **Fix:** With **100+ Virtual Nodes per server** interleaved around the ring, Server 2's keys spread evenly across Servers 1, 3, and 4 (only +33% each instead of +100% on one victim)!
 
 ---
 
 ## 🎥 Watch Next (Curated Playlist)
 
-- [LearnThatStack — Stop Confusing API Gateway, Load Balancer And Reverse Proxy](https://www.youtube.com/watch?v=DVR0zvDYJgY)
-- [Hello Interview — Consistent Hashing: Easy Explanation for System Design Interviews](https://www.youtube.com/watch?v=vccwdhfqIrI)
-- [Gaurav Sen — What is CONSISTENT HASHING and Where is it used?](https://www.youtube.com/watch?v=zaRkONvyGr8)
+| 🎬 Video & Creator | ⏱️ Timestamp | 👀 What to Watch For |
+| :--- | :---: | :--- |
+| [**Stop Confusing API Gateway, Load Balancer And Reverse Proxy**](https://www.youtube.com/watch?v=DVR0zvDYJgY) — *LearnThatStack* | `Full Video` | Super clear side-by-side clearing up Reverse Proxy vs. Load Balancer (and previews Module 05!). |
+| [**Consistent Hashing: Easy Explanation for System Design Interviews**](https://www.youtube.com/watch?v=vccwdhfqIrI) — *Hello Interview* | `Full Video` | Best visual walkthrough of the **Hash Ring, key remapping, and Virtual Nodes**. |
+| [**What is CONSISTENT HASHING and Where is it used?**](https://www.youtube.com/watch?v=zaRkONvyGr8) — *Gaurav Sen* | `Full Video` | Classic intuitive breakdown showing the exact modulo disaster vs. ring solution. |
 
 > **Technical Reference:** [04.1-load-balancers.md](04.1-load-balancers.md)
 

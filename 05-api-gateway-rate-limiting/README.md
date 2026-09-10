@@ -44,6 +44,11 @@ flowchart LR
 
 > **Quick Distinction:** A Load Balancer mainly splits traffic across identical copies of a service; an **API Gateway** sits in front of many different microservices acting as the security, auth, rate-limiting, and routing brain!
 
+| 🍔 Bikini Bottom Story | 💻 Engineering Term | 🧠 What It Means |
+| :--- | :--- | :--- |
+| One Grand VIP Front Desk handling IDs, bouncers, logs, and routing | **`API Gateway`** | A smart single entry point sitting in front of your microservices (e.g., Kong, AWS API Gateway, Apigee, Envoy) that centralizes Auth, Rate Limiting, Routing, Logging, and Caching. |
+| Unlocking locked clam-shell boxes once at the front door | **`SSL/TLS Termination`** | Decrypts incoming HTTPS traffic at the Gateway/LB so backend services don't waste CPU doing heavy cryptographic handshakes on every internal hop! |
+
 ---
 
 ## Chapter 2: "Who Are You?!" — Five Ways to Prove Your Identity
@@ -76,6 +81,14 @@ sequenceDiagram
     KK-->>Pearl: Welcome Pearl! Logged in without ever seeing your password! ✅
 ```
 
+| 💻 Auth Type | 🍔 Bikini Bottom Analogy | 🧠 How It Works & Real-World Usage |
+| :--- | :--- | :--- |
+| **`Basic Auth`** | Whispering username & password every visit | Sends Base64-encoded `user:pass` in every header. Only safe over HTTPS; mostly used for quick internal scripts/tools. |
+| **`Bearer Token`** | Holding an admission pass ticket | Header `Authorization: Bearer <token>` — literally means *"grant access to the bearer (holder) of this token."* |
+| **`JWT`** | Mr. Krabs' Wax-Sealed Wristband | A specific **self-contained, cryptographically signed** Bearer token (`header.payload.signature`) verifiable without a DB call. |
+| **`OAuth 2.0`** | Limited Valet Key (never shares password) | **Delegated Authorization** framework — lets App A access limited data on App B with user consent (e.g., *"Allow Calendly to view your Google Calendar"*). |
+| **`SSO (OIDC / SAML)`** | One Master Town Hall Pass for all shops | **Single Sign-On** — log in once at a central Identity Provider (Google, Okta, Azure AD) and access dozens of apps seamlessly! |
+
 ---
 
 ## Chapter 3: "Okay, I Know Who You Are — What Are You Allowed to Touch?!"
@@ -104,6 +117,12 @@ flowchart LR
     AUTHZ -->|"Context + Rules?"| ABAC["⚙️ ABAC<br/>User + Time + Region +<br/>Resource Attributes"]
     AUTHZ -->|"Specific File List?"| ACL["📋 ACL<br/>Per-Object Guest List<br/>(Google Docs Share List)"]
 ```
+
+| 💻 Model | 🍔 Analogy | 🧠 How It Decides | 🌍 Real-World Example |
+| :--- | :--- | :--- | :--- |
+| **`RBAC`** (Role-Based) | Job-Title Badges | Permissions attach to **Roles** (Admin, Editor, Viewer); users get assigned roles. | Flipkart Seller Panel, Slack Workspace Admins, GitHub org roles. |
+| **`ABAC`** (Attribute-Based) | Smart Context Rules | Evaluates dynamic policies combining **attributes** (department, country, time, subscription tier). | Netflix/Hotstar geo-blocking IPL outside India; AWS IAM policies. |
+| **`ACL`** (Access Control List) | Door-by-Door Clipboard | Each specific object/file carries its own list of exact user permissions (`Read / Write / Owner`). | Google Drive / Notion sharing a single doc with 3 specific emails. |
 
 ---
 
@@ -137,6 +156,14 @@ flowchart LR
     GW -.->|"🚫 Quota Exceeded"| REJ["❌ HTTP 429 Too Many Requests<br/>Header: Retry-After: 10"]
 ```
 
+| 💻 Algorithm | 🦞 Larry's Method | ✅ Superpower | ⚠️ Trade-Off / Flaw |
+| :--- | :--- | :--- | :--- |
+| **`Token Bucket`** | Jar refilling at fixed rate; max capacity = burst limit | **Allows natural short bursts** while holding steady average; $O(1)$ memory (Amazon & Stripe). | Slightly trickier to tune both bucket size & refill rate cleanly. |
+| **`Leaky Bucket`** | FIFO Funnel dripping out at strict constant speed | **Smooths bursty traffic** into a steady trickle protecting fragile downstream APIs (Shopify). | Queues add latency; sudden bursts get dropped if funnel fills up. |
+| **`Fixed Window`** | Counter reset every exact minute (`12:00`, `12:01`) | Simplest & smallest memory (1 integer per user). | **2x Boundary Burst bug!** Plankton cheats right across `:59` and `:01`. |
+| **`Sliding Window Log`** | Stores exact timestamp of every request (Redis Sorted Set) | **100% mathematically exact** — zero boundary loopholes. | **High RAM usage** storing every timestamp under heavy traffic. |
+| **`Sliding Window Counter`** | Weighted blend of previous + current window counts | **Sweet spot!** Almost exact (~99.9%) with tiny $O(1)$ memory (2 numbers). | Tiny approximation (assumes previous window traffic was evenly spread). |
+
 ---
 
 ## 🗺️ Summary: The Complete Gatekeeper Shield
@@ -169,19 +196,49 @@ flowchart LR
 
 ## 🧭 What to Do & When to Do It
 
+| 🎯 Situation | ✅ What to Do | 💡 Why |
+| :--- | :--- | :--- |
+| Running 5+ microservices that all need Auth, Logging, & Rate Limiting | Place an **`API Gateway`** in front | Eliminates copy-pasting auth & throttling logic across every single service! |
+| Letting users log in via Google/Apple or connect 3rd-party apps | Use **`OAuth 2.0 + OIDC (SSO)`** | Never handle or store third-party passwords — use scoped short-lived tokens. |
+| Standard app roles (Admin / Seller / Buyer) | Use **`RBAC`** | Cleanest, easiest to audit and maintain. Upgrade to **ABAC** only when context rules (geo/time) matter. |
+| General public API that should allow small natural user bursts | Use **`Token Bucket`** or **`Sliding Window Counter`** | User-friendly burst tolerance + $O(1)$ tiny memory in Redis. |
+| Protecting a fragile legacy database / payment bank from ANY spikes | Use **`Leaky Bucket`** | Enforces a strict, flat output rate. |
+| Multiple API Gateway instances enforcing limits together | Store counters centrally in **`Redis`** (with atomic Lua scripts) | Local in-memory counters fail when a bot hits Gateway 1, 2, and 3 in parallel! |
+
 ---
 
 ## 🧪 Practice Problems: Larry's Security & Bouncer Lab
+
+#### 🧪 Problem 1: The Distributed Counter Sneak!
+**Scenario:** Mr. Krabs deploys **4 API Gateways** behind a Load Balancer, each keeping its own local Token Bucket in memory (limit: 10 requests/min). Suddenly, Plankton manages to sneak **40 requests/min** right past Larry! How did he pull it off?
+> **Cause:** Each Gateway only counted requests hitting *itself* — so Plankton sent 10 requests to Gateway 1, 10 to Gateway 2, 10 to Gateway 3, and 10 to Gateway 4!  
+> **Fix:** Store all rate-limit counters in a **centralized Redis cluster** using atomic operations (or a Redis Lua script) so all 4 Gateways share one unified count!
+
+#### 🧪 Problem 2: The Shared Office Wi-Fi Disaster!
+**Scenario:** To stop Plankton's bots, Larry enforces a strict rate limit of *"100 requests/min per IP Address."* At 1:00 PM, 500 hungry employees working inside the giant Bikini Bottom Tech Park all try ordering lunch on the Krusty Krab app — and 450 of them get blocked with `429 Too Many Requests`! Why?!
+> **Cause:** Remember **NAT** from Module 01! All 500 office employees share **ONE single public office IP address!** IP-only rate limiting punished every innocent coworker inside the building.  
+> **Fix:** Rate limit logged-in users by **User ID / API Key** (with generous limits), and only use strict IP-based rate limiting for unauthenticated routes like `/login` or `/signup`!
+
+#### 🧪 Problem 3: AuthN vs. AuthZ Mix-Up!
+**Scenario:** SpongeBob is logged into the Krusty Krab app with a completely valid, non-expired JWT wristband, and accidentally clicks the hidden *"Delete All Financial Records"* Owner button. Which exact HTTP status code should the API Gateway return: `401` or `403`?
+> **Answer:** **`403 Forbidden`!** SpongeBob passed **Authentication (AuthN)** — we know 100% who he is — so it is NOT `401 Unauthorized`. He failed **Authorization (AuthZ / RBAC)** because his `Fry Cook` role lacks Owner permissions!
+
+#### 🧪 Problem 4: The Race Condition Inside Redis!
+**Scenario:** Two of Plankton's bots hit Redis at the exact same microsecond when his counter is at `4/5`. Both Gateways run `GET count` $\to$ both read `4` $\to$ both allow the request $\to$ both write `5`! Now Plankton sneaks past the limit. How do you fix this?
+> **Cause:** Non-atomic Read-Then-Write race condition across concurrent Gateways.  
+> **Fix:** Execute the check-and-increment as a single **atomic Redis Lua Script** (or atomic `INCR` + `EXPIRE`) — Redis executes Lua scripts atomically on a single thread with zero race conditions!
 
 ---
 
 ## 🎥 Watch Next (Curated Playlist)
 
-- [LearnThatStack — Stop Confusing API Gateway, Load Balancer And Reverse Proxy](https://www.youtube.com/watch?v=DVR0zvDYJgY)
-- [Hello Interview — API Gateways in System Design Interviews](https://www.youtube.com/watch?v=7-6F3b14baA)
-- [Hayk Simonyan — Authentication Explained: Basic, Bearer, OAuth2, JWT & SSO](https://www.youtube.com/watch?v=9JPnN1Z_iSY)
-- [Hayk Simonyan — Authorization Explained: When to Use RBAC, ABAC, ACL & More](https://www.youtube.com/watch?v=DT6Zy1X3ytM)
-- [ByteByteGo — Rate Limiter System Design: Token Bucket, Leaky Bucket, Scaling](https://www.youtube.com/watch?v=YXkOdWBwqaA)
+| 🎬 Video & Creator | ⏱️ Focus | 👀 What to Watch For |
+| :--- | :---: | :--- |
+| [**API Gateways in System Design Interviews**](https://www.youtube.com/watch?v=7-6F3b14baA) — *Hello Interview* | `Full Video` | Clear blueprint of when to add an **API Gateway**, TLS termination, routing, and cross-cutting concerns. |
+| [**Authentication Explained: Basic, Bearer, OAuth2, JWT & SSO**](https://www.youtube.com/watch?v=9JPnN1Z_iSY) — *Hayk Simonyan* | `Full Video` | Connects all 5 authentication patterns from Chapter 2 in clean visual order. |
+| [**Authorization Explained: When to Use RBAC, ABAC, ACL & More**](https://www.youtube.com/watch?v=DT6Zy1X3ytM) — *Hayk Simonyan* | `Full Video` | Super crisp comparison showing exact scenarios for **RBAC vs. ABAC vs. ACL**. |
+| [**Rate Limiter System Design: Token Bucket, Leaky Bucket, Scaling**](https://www.youtube.com/watch?v=YXkOdWBwqaA) — *ByteByteGo* | `Full Video` | Animated visual breakdown of all **5 rate limiting algorithms + distributed Redis architecture**! |
+| [**Stop Confusing API Gateway, Load Balancer And Reverse Proxy**](https://www.youtube.com/watch?v=DVR0zvDYJgY) — *LearnThatStack* | `Full Video` | Clear side-by-side clearing up Reverse Proxy, Load Balancer, and API Gateway. |
 
 > **Technical Reference:** [05.1-api-gateway-rate-limiting.md](05.1-api-gateway-rate-limiting.md)
 

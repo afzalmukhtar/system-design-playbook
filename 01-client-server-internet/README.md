@@ -31,6 +31,12 @@ flowchart LR
 
 ```
 
+| 🍔 Bikini Bottom Story | 💻 Engineering Term | 🧠 What It Means |
+| :--- | :--- | :--- |
+| Mr. Krabs eating right at his own stove | **`localhost`** (`127.0.0.1`) | A loopback address pointing to **your own computer** — the request never leaves your machine. |
+| Pearl asking from the sofa | **`Client`** | The app or browser (Swiggy app, Chrome) that **initiates a request**. |
+| Mr. Krabs cooking in the kitchen | **`Server`** | The machine running backend software that **waits for requests** and returns responses. |
+
 ---
 
 ## Chapter 2: Pearl's Friends Discover the Patty
@@ -68,6 +74,12 @@ sequenceDiagram
 
 ```
 
+| 🍔 Bikini Bottom Story | 💻 Engineering Term | 🧠 What It Means |
+| :--- | :--- | :--- |
+| `831 Bottom Feeder Lane` | **`IP Address`** | The unique numerical address (e.g., `34.117.59.81`) identifying a server on the internet. |
+| Bikini Bottom Yellow Pages | **`DNS`** | **Domain Name System** — converts human-friendly domain names into machine IP addresses. |
+| Patrick's sticky note + expiry timer | **`DNS Cache` & `TTL`** | Stores recent lookups locally so repeat visits are instant; **TTL (Time To Live)** tells you when to re-check. |
+
 ---
 
 ## Chapter 3: The Walk-In Door, the Drive-Thru, and the Back Alley
@@ -102,6 +114,10 @@ flowchart LR
     end
 
 ```
+
+| 🍔 Bikini Bottom Story | 💻 Engineering Term | 🧠 What It Means |
+| :--- | :--- | :--- |
+| Numbered entrances on the same building | **`Ports`** (`0–65535`) | An IP locates the **machine**; a Port routes the request to the **exact program** running on that machine (e.g., `80` HTTP, `443` HTTPS, `5432` PostgreSQL). |
 
 ---
 
@@ -143,6 +159,11 @@ flowchart LR
 
 ```
 
+| 🍔 Bikini Bottom Story | 💻 Engineering Term | 🧠 What It Means |
+| :--- | :--- | :--- |
+| Mr. Krabs' iron grate & allow/block rules | **`Firewall`** | Filters incoming and outgoing traffic by IP and Port so attackers cannot touch internal services or databases. |
+| Anchor House mailbox & room slip log | **`NAT`** (Network Address Translation) | Maps many private home devices (`192.168.x.x`) onto **one shared public IP** so we don't run out of internet addresses. |
+
 ---
 
 ## Chapter 5: Outgrowing the Home Kitchen & Hiring SpongeBob
@@ -174,6 +195,10 @@ flowchart LR
     OLD -->|"Move to Production!"| NEW
 
 ```
+
+| 🍔 Bikini Bottom Story | 💻 Engineering Term | 🧠 What It Means |
+| :--- | :--- | :--- |
+| Leased Marina kitchen bay with SpongeBob on the grill | **`Cloud Server`** | On-demand managed compute (AWS EC2, GCP Compute Engine, Azure VMs) with reliable power, networking, and elastic capacity. |
 
 ---
 
@@ -213,6 +238,13 @@ sequenceDiagram
 
 ```
 
+| Dimension | 📦 **`TCP`** (Signed-Receipt Crates) | 📣 **`UDP`** (Live Megaphone) |
+| :--- | :--- | :--- |
+| **Connection Setup** | 3-way handshake (`SYN -> SYN-ACK -> ACK`) before sending data. | Zero handshake — sends immediately. |
+| **Guarantees** | **100% delivery & strict order** via acknowledgments and retries. | **Best-effort** — dropped packets are skipped forever. |
+| **Speed & Overhead** | Slightly slower; susceptible to Head-of-Line blocking on packet loss. | Ultra-low latency, fastest possible real-time delivery. |
+| **Best Used For** | UPI payments, checkout, web pages, chat messages. | Live video/voice calls, multiplayer gaming, live sports. |
+
 ---
 
 ## Chapter 7: Plankton's Cardboard Stand & Peeking on the Road
@@ -248,6 +280,10 @@ sequenceDiagram
 
 ```
 
+| 🍔 Bikini Bottom Story | 💻 Engineering Term | 🧠 What It Means |
+| :--- | :--- | :--- |
+| Royal Seal + Locked Clam-Shell Box | **`HTTPS / TLS`** | **Authenticates** the true server via a TLS Certificate and **encrypts** all traffic in transit so eavesdroppers on public Wi-Fi cannot read or modify it. |
+
 ---
 
 ## 🗺️ Summary: The Complete Bikini Bottom Network Map
@@ -267,21 +303,58 @@ flowchart LR
 
 ### 🌍 Real-World Systems Using These Exact Foundations
 
+| 🚀 Company | 🧩 Concepts in Action | 💡 How They Use It |
+| :--- | :--- | :--- |
+| **PhonePe / Razorpay** | `TCP` + `HTTPS/TLS` + `Firewall` | UPI payments demand 100% byte accuracy and military-grade TLS encryption; bank databases sit behind zero-public-access firewalls. |
+| **Hotstar / Discord** | `UDP` (and QUIC over UDP) | Live IPL cricket and Discord voice prioritize zero lag over resending a tiny lost audio/video frame from 2 seconds ago. |
+| **Swiggy / Zomato** | `DNS + Low TTL` + `Cloud Servers` | Short DNS TTLs (e.g., 60s) allow traffic to swing rapidly to healthy regional cloud clusters during New Year's Eve spikes. |
+| **JioFiber / Airtel Home** | `NAT` | Lets 15 phones, laptops, and TVs in an Indian home share a single public IPv4 address effortlessly. |
+
 ---
 
 ## 🧭 What to Do & When to Do It
+
+| 🎯 Scenario | ✅ What to Do | 💡 Why |
+| :--- | :--- | :--- |
+| Checkout, UPI payments, logins, REST APIs | Use **`TCP`** + **`HTTPS (Port 443)`** | Guarantees ordered, intact data and stops public Wi-Fi snooping. |
+| Voice/video calls, live gaming, live streams | Use **`UDP`** (or WebRTC / QUIC) | Prevents 3-second freezes caused by waiting on one dropped packet. |
+| Moving your website to a new server IP | Drop **`DNS TTL`** to `60s` 48 hours early | Old sticky notes expire fast so customers don't hit your dead server for a whole day. |
+| Running a database on a cloud VM | Block **`Port 5432/3306`** publicly via **`Firewall`** | Only your app server should ever reach your database — never the open internet. |
+| Serving users primarily in India | Host in an India **`Cloud Region`** (Mumbai / Hyderabad) | Cuts speed-of-light travel time per round-trip by ~10x vs. US servers! |
 
 ---
 
 ## 🧪 Practice Problems: Krusty Krab Debug Lab
 
+#### 🧪 Problem 1: Pearl Can't Open the Site!
+**Scenario:** SpongeBob launches the new Krusty Krab website at `http://localhost:3000` and texts that exact link to Pearl at the mall. Pearl gets *"Site Can't Be Reached."* Why?
+> **Cause:** `localhost` (`127.0.0.1`) always points to the opener's *own* device — so Pearl's phone looked inside itself on Port 3000.  
+> **Fix:** Host the app on a **Cloud Server** with a public IP, link a **DNS** domain (`krustykrab.bb`), and send that URL instead.
+
+#### 🧪 Problem 2: The 24-Hour Ghost Town
+**Scenario:** Mr. Krabs upgrades to a faster Cloud Server with a new IP, updates DNS, and shuts down the old server to save ₹20. Half of Bikini Bottom still gets errors 8 hours later! What went wrong?
+> **Cause:** The old DNS record had a **24-hour TTL (`86,400s`)**. Fish phones and ISPs still have the dead IP cached on their sticky notes.  
+> **Fix:** Lower TTL to `60s` two days *before* migrating, keep the old server up briefly during switchover, then raise TTL again.
+
+#### 🧪 Problem 3: Plankton's Dream Configuration
+**Scenario:** To *"finish setup faster,"* an intern opens ports `0–65535` to `0.0.0.0/0` on the Krusty Krab cloud server. Minutes later, automated bots try brute-forcing the Secret Formula database on Port `5432`. What's the immediate fix?
+> **Cause:** Missing **Firewall** restriction.  
+> **Fix:** Allow public inbound traffic **only on Port 443 (HTTPS)** and lock Port `5432` strictly to the internal app server's private IP.
+
+#### 🧪 Problem 4: Frozen Jellyfishing Voice Chat
+**Scenario:** An engineer switches live rider voice calls from UDP to TCP so *"not a single syllable gets lost."* Now calls freeze for 3 seconds every time a rider hits a bump in signal. Why?
+> **Cause:** TCP's strict ordering creates **Head-of-Line Blocking** — it freezes Packet #15 while waiting to resend lost Packet #14.  
+> **Fix:** Use **UDP** for real-time audio/video so the stream drops 1 tiny glitch and stays live.
+
 ---
 
 ## 🎥 Watch Next (Curated Playlist)
 
-- [NeetCode — 20 System Design Concepts Explained in 10 Minutes (02:52–04:41)](https://www.youtube.com/watch?v=i53Gi_K3o7I)
-- [Hello Interview — Networking Essentials for System Design Interviews](https://www.youtube.com/watch?v=SHkbPm1Wrno)
-- [Kiki's Bytes — I ACED my Technical Interviews knowing these System Design Basics](https://www.youtube.com/watch?v=FxAom29OEKE)
+| 🎬 Video & Creator | ⏱️ Timestamp | 👀 What to Watch For |
+| :--- | :---: | :--- |
+| [**20 System Design Concepts Explained in 10 Minutes**](https://www.youtube.com/watch?v=i53Gi_K3o7I) — *NeetCode* | `02:52 – 04:41` | Crisp visual recap of **IP, DNS, TCP/IP, and Networking Basics** matching Chapters 1–6. |
+| [**Networking Essentials for System Design Interviews**](https://www.youtube.com/watch?v=SHkbPm1Wrno) — *Hello Interview* | `Full Video` | Interview-grade breakdown of **DNS, TCP vs. UDP, TLS/HTTPS, and Firewalls**. |
+| [**I ACED my Technical Interviews knowing these System Design Basics**](https://www.youtube.com/watch?v=FxAom29OEKE) — *Kiki's Bytes* | `Opening Core` | Shows how these exact Client-Server & Cloud basics anchor every larger system you'll build next. |
 
 > **Technical Reference:** [01.1-client-server-internet.md](01.1-client-server-internet.md)
 
@@ -297,6 +370,12 @@ flowchart LR
 4. **Don't hand-roll reliability over UDP:** Unless you're building live voice/video/gaming, stick with TCP + HTTPS.
 
 ### ⚖️ Core Trade-Offs
+
+| Decision | Option A | Option B |
+| :--- | :--- | :--- |
+| **DNS TTL** | **Long TTL (24h):** Fast repeat loads & low DNS cost, *but* painfully slow failover if a server dies. | **Short TTL (60s):** Rapid failover/migration, *but* slightly more frequent DNS lookups. |
+| **Transport** | **TCP:** 100% reliable & ordered, *but* handshake + retry latency. | **UDP:** Ultra-low latency, *but* no delivery or ordering guarantees. |
+| **Hosting** | **Local / Own Hardware:** Zero cloud rent, *but* dies on power cuts & impossible to scale quickly. | **Cloud Servers:** 99.99% uptime & elastic scaling, *but* ongoing monthly bill if left unmonitored. |
 
 ### 🧮 Back-of-the-Envelope Math: Speed of Light vs. Round-Trips
 
