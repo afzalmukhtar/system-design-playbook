@@ -39,14 +39,18 @@
 **Core Challenge:** Pick the highest-paying relevant ad in **`<50 ms`**, count **millions of clicks/sec** without losing advertiser money, and block click-fraud bots!
 
 ```mermaid
-%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff", "clusterBkg": "#f8fafc", "clusterBorder": "#94a3b8", "edgeLabelBackground": "#ffffff"}}}%%
 flowchart LR
-    U["🐟 User Loads Page"] -->|"1. <50ms Auction"| ADS["📢 Ad Serving Engine<br/>(Targeting Index + Budget Cache)"]
-    U -->|"2. Clicks Ad"| EDGE["🛡️ Click Tracker<br/>(Logs signed click_id)"]
-    EDGE --> K["📼 Kafka: ad-clicks"]
-    K --> FLINK["⚡ Stream Processor (Apache Flink)<br/>1. Deduplicate click_id (Fraud Filter)<br/>2. Tumbling 1-Min Window Aggregation"]
-    FLINK --> OLAP[("📊 ClickHouse / Druid<br/>(Real-Time Advertiser Dashboards)")]
-    FLINK --> BILL[("📒 Billing DB<br/>(Deduct Advertiser Budget)")]
+    subgraph CANVAS[" "]
+        direction LR
+        U["🐟 User Loads Page"] -->|"1. <50ms Auction"| ADS["📢 Ad Serving Engine<br/>(Targeting Index + Budget Cache)"]
+        U -->|"2. Clicks Ad"| EDGE["🛡️ Click Tracker<br/>(Logs signed click_id)"]
+        EDGE --> K["📼 Kafka: ad-clicks"]
+        K --> FLINK["⚡ Stream Processor (Apache Flink)<br/>1. Deduplicate click_id (Fraud Filter)<br/>2. Tumbling 1-Min Window Aggregation"]
+        FLINK --> OLAP[("📊 ClickHouse / Druid<br/>(Real-Time Advertiser Dashboards)")]
+        FLINK --> BILL[("📒 Billing DB<br/>(Deduct Advertiser Budget)")]
+    end
+    style CANVAS fill:#ffffff,stroke:#cbd5e1,stroke-width:1px
 ```
 
 - **Key Patterns:** **Signed Click Tokens** (stops Plankton from faking clicks!) + **Kafka $\to$ Apache Flink Stream Aggregation** (rolls up 100,000 raw clicks/sec into clean 1-minute totals before writing to ClickHouse/Billing DB!).

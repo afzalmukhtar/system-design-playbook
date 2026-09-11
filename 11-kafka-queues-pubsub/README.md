@@ -33,19 +33,23 @@ Split every order into **ONLY what Patrick truly needs right now** vs. **what ca
 ### 🔧 Tech Review: `Synchronous (Sync)` vs. `Asynchronous (Async)` & `Decoupling`
 
 ```mermaid
-%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff", "clusterBkg": "#f8fafc", "clusterBorder": "#94a3b8", "edgeLabelBackground": "#ffffff"}}}%%
 flowchart LR
-    subgraph SYNC["❌ Synchronous Chain (8.1s — One Failure Kills Checkout!)"]
-        C1["🐟 Patrick"] -->|"Waits 8.1s..."| PAY1["💳 Pay"] --> INV1["📄 PDF"] --> EM1["📧 Email (DOWN! 💥)"]
-    end
+    subgraph CANVAS[" "]
+        direction LR
+        subgraph SYNC["❌ Synchronous Chain (8.1s — One Failure Kills Checkout!)"]
+            C1["🐟 Patrick"] -->|"Waits 8.1s..."| PAY1["💳 Pay"] --> INV1["📄 PDF"] --> EM1["📧 Email (DOWN! 💥)"]
+        end
 
-    subgraph ASYNC["✅ Asynchronous Ticket Rail (0.6s Fast Checkout!)"]
-        C2["🐟 Patrick"] -->|"0.6s ✅ Done!"| ORD["💳 Pay + Lock Stock"]
-        ORD -->|"Drops Event (2ms)"| RAIL["🎟️ Message Broker / Ticket Rail"]
-        RAIL -.-> W1["📄 Invoice Worker"]
-        RAIL -.-> W2["📧 Email / SMS Worker"]
-        RAIL -.-> W3["⭐ Loyalty Worker"]
+        subgraph ASYNC["✅ Asynchronous Ticket Rail (0.6s Fast Checkout!)"]
+            C2["🐟 Patrick"] -->|"0.6s ✅ Done!"| ORD["💳 Pay + Lock Stock"]
+            ORD -->|"Drops Event (2ms)"| RAIL["🎟️ Message Broker / Ticket Rail"]
+            RAIL -.-> W1["📄 Invoice Worker"]
+            RAIL -.-> W2["📧 Email / SMS Worker"]
+            RAIL -.-> W3["⭐ Loyalty Worker"]
+        end
     end
+    style CANVAS fill:#ffffff,stroke:#cbd5e1,stroke-width:1px
 ```
 
 ---
@@ -73,19 +77,23 @@ Instead, Mr. Krabs installs a **Permanent Append-Only Paper Tape Machine**: ever
 ### 🔧 Tech Review: `Point-to-Point Queues (SQS / RabbitMQ)` vs. `Pub/Sub & Apache Kafka`
 
 ```mermaid
-%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff", "clusterBkg": "#f8fafc", "clusterBorder": "#94a3b8", "edgeLabelBackground": "#ffffff"}}}%%
 flowchart LR
-    subgraph P2P["📥 Point-to-Point Queue (AWS SQS / RabbitMQ)"]
-        P1["Producer"] --> Q["[ Job 3 | Job 2 | Job 1 ]"]
-        Q -->|"1 Job → ONLY 1 Worker<br/>(Deleted after ACK!)"| W1["Worker A"] & W2["Worker B"]
-    end
+    subgraph CANVAS[" "]
+        direction LR
+        subgraph P2P["📥 Point-to-Point Queue (AWS SQS / RabbitMQ)"]
+            P1["Producer"] --> Q["[ Job 3 | Job 2 | Job 1 ]"]
+            Q -->|"1 Job → ONLY 1 Worker<br/>(Deleted after ACK!)"| W1["Worker A"] & W2["Worker B"]
+        end
 
-    subgraph KAFKA["📼 Distributed Event Log (Apache Kafka)"]
-        P2["Producer"] --> T["Topic: order-placed<br/>[ #1 | #2 | #3 | #4 ] (Kept 7 days!)"]
-        T -->|"Group A reads ALL"| G1["📧 Notification Group"]
-        T -->|"Group B reads ALL"| G2["📄 Invoice Group"]
-        T -->|"Group C reads ALL"| G3["⭐ Loyalty Group"]
+        subgraph KAFKA["📼 Distributed Event Log (Apache Kafka)"]
+            P2["Producer"] --> T["Topic: order-placed<br/>[ #1 | #2 | #3 | #4 ] (Kept 7 days!)"]
+            T -->|"Group A reads ALL"| G1["📧 Notification Group"]
+            T -->|"Group B reads ALL"| G2["📄 Invoice Group"]
+            T -->|"Group C reads ALL"| G3["⭐ Loyalty Group"]
+        end
     end
+    style CANVAS fill:#ffffff,stroke:#cbd5e1,stroke-width:1px
 ```
 
 ---
@@ -113,25 +121,29 @@ Watch the **4 Genius Gears** inside Kafka:
 ### 🔧 Tech Review: `Topics`, `Partitions`, `Consumer Groups`, & `Offsets`
 
 ```mermaid
-%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff", "clusterBkg": "#f8fafc", "clusterBorder": "#94a3b8", "edgeLabelBackground": "#ffffff"}}}%%
 flowchart LR
-    PROD["🍔 Order Service<br/>(Key = order_id)"] -->|"Hash(order_id) % 3"| TOPIC
+    subgraph CANVAS[" "]
+        direction LR
+        PROD["🍔 Order Service<br/>(Key = order_id)"] -->|"Hash(order_id) % 3"| TOPIC
 
-    subgraph TOPIC["📼 Kafka Topic: order-placed (3 Partitions)"]
-        P0["Lane 0: [ 0 | 1 | 2 | 3 ]"]
-        P1["Lane 1: [ 0 | 1 | 2 | 3 ]"]
-        P2["Lane 2: [ 0 | 1 | 2 | 3 ]"]
-    end
+        subgraph TOPIC["📼 Kafka Topic: order-placed (3 Partitions)"]
+            P0["Lane 0: [ 0 | 1 | 2 | 3 ]"]
+            P1["Lane 1: [ 0 | 1 | 2 | 3 ]"]
+            P2["Lane 2: [ 0 | 1 | 2 | 3 ]"]
+        end
 
-    subgraph CG1["📧 Consumer Group A: Notifications (3 Workers — Parallel!)"]
-        P0 -->|"Offset: 3"| A1["Worker 1"]
-        P1 -->|"Offset: 3"| A2["Worker 2"]
-        P2 -->|"Offset: 2"| A3["Worker 3"]
-    end
+        subgraph CG1["📧 Consumer Group A: Notifications (3 Workers — Parallel!)"]
+            P0 -->|"Offset: 3"| A1["Worker 1"]
+            P1 -->|"Offset: 3"| A2["Worker 2"]
+            P2 -->|"Offset: 2"| A3["Worker 3"]
+        end
 
-    subgraph CG2["⭐ Consumer Group B: Loyalty (1 Worker reads all 3 lanes)"]
-        P0 & P1 & P2 -->|"Independent Bookmarks!"| B1["Loyalty Worker"]
+        subgraph CG2["⭐ Consumer Group B: Loyalty (1 Worker reads all 3 lanes)"]
+            P0 & P1 & P2 -->|"Independent Bookmarks!"| B1["Loyalty Worker"]
+        end
     end
+    style CANVAS fill:#ffffff,stroke:#cbd5e1,stroke-width:1px
 ```
 
 ---
@@ -150,12 +162,16 @@ Two nasty real-world problems always hit ticket rails at scale:
 ### 🔧 Tech Review: `Backpressure` & `Dead Letter Queues (DLQ)`
 
 ```mermaid
-%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff", "clusterBkg": "#f8fafc", "clusterBorder": "#94a3b8", "edgeLabelBackground": "#ffffff"}}}%%
 flowchart LR
-    Q["📼 Main Topic / Queue<br/>[ #502 (Bad!) | #503 | #504 ]"] --> W["📧 SMS Worker"]
-    W -->|"✅ Success"| DONE["Sent! Commit Offset"]
-    W -->|"❌ Fails 3 Retries!"| DLQ["🗑️ Dead Letter Queue (DLQ)<br/>Quarantines #502 + Alerts On-Call!"]
-    Note["🚀 #503 & #504 keep flowing uninterrupted!"]
+    subgraph CANVAS[" "]
+        direction LR
+        Q["📼 Main Topic / Queue<br/>[ #502 (Bad!) | #503 | #504 ]"] --> W["📧 SMS Worker"]
+        W -->|"✅ Success"| DONE["Sent! Commit Offset"]
+        W -->|"❌ Fails 3 Retries!"| DLQ["🗑️ Dead Letter Queue (DLQ)<br/>Quarantines #502 + Alerts On-Call!"]
+        Note["🚀 #503 & #504 keep flowing uninterrupted!"]
+    end
+    style CANVAS fill:#ffffff,stroke:#cbd5e1,stroke-width:1px
 ```
 
 ---
@@ -165,7 +181,7 @@ flowchart LR
 Let's tie Modules 01 through 11 together into the exact real-world blueprint used by Swiggy, Flipkart, Amazon, and Zomato when Pearl clicks **"Pay ₹499"**!
 
 ```mermaid
-%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff", "clusterBkg": "#f8fafc", "clusterBorder": "#94a3b8", "edgeLabelBackground": "#ffffff"}}}%%
 sequenceDiagram
     autonumber
     participant Pearl as 🐋 Pearl's App
@@ -177,27 +193,28 @@ sequenceDiagram
     participant Notif as 📱 Email / SMS / Push Group
     participant Inv as 📄 Invoice Group
     participant Loy as ⭐ Loyalty Group
+    rect rgb(255, 255, 255)
+        rect rgb(235, 245, 255)
+            Note over Pearl,Pay: ⚡ SYNCHRONOUS PATH (~600ms — Pearl waits ONLY for this!)
+            Pearl->>GW: POST /orders (Idempotency-Key: ord_991)
+            GW->>Order: Auth ✅ + Rate Limit ✅
+            Order->>DB: BEGIN; Lock & Reserve Stock (stock > 0); Insert Order (PENDING)
+            Order->>Pay: Charge ₹499 (Idempotent)
+            Pay-->>Order: ✅ Payment Captured!
+            Order->>DB: UPDATE Order = CONFIRMED + Write Outbox Event; COMMIT!
+            Order->>Kafka: Publish Event { orderId: 8841, user: "Pearl", amount: 499 }
+            Order-->>Pearl: 🎉 201 Created — "Order #8841 Confirmed!" (Fast!)
+        end
 
-    rect rgb(235, 245, 255)
-        Note over Pearl,Pay: ⚡ SYNCHRONOUS PATH (~600ms — Pearl waits ONLY for this!)
-        Pearl->>GW: POST /orders (Idempotency-Key: ord_991)
-        GW->>Order: Auth ✅ + Rate Limit ✅
-        Order->>DB: BEGIN; Lock & Reserve Stock (stock > 0); Insert Order (PENDING)
-        Order->>Pay: Charge ₹499 (Idempotent)
-        Pay-->>Order: ✅ Payment Captured!
-        Order->>DB: UPDATE Order = CONFIRMED + Write Outbox Event; COMMIT!
-        Order->>Kafka: Publish Event { orderId: 8841, user: "Pearl", amount: 499 }
-        Order-->>Pearl: 🎉 201 Created — "Order #8841 Confirmed!" (Fast!)
-    end
-
-    rect rgb(235, 250, 240)
-        Note over Kafka,Loy: 🚀 ASYNCHRONOUS KAFKA FAN-OUT (Independent Parallel Groups!)
-        par Parallel Consumers
-            Kafka->>Notif: Offset #105 → Send Push → Fallback WhatsApp/SMS + Email
-        and
-            Kafka->>Inv: Offset #105 → Generate GST PDF → Upload S3 → Store Link
-        and
-            Kafka->>Loy: Offset #105 → Credit +50 Krusty Coins (Idempotent by orderId!)
+        rect rgb(235, 250, 240)
+            Note over Kafka,Loy: 🚀 ASYNCHRONOUS KAFKA FAN-OUT (Independent Parallel Groups!)
+            par Parallel Consumers
+                Kafka->>Notif: Offset #105 → Send Push → Fallback WhatsApp/SMS + Email
+            and
+                Kafka->>Inv: Offset #105 → Generate GST PDF → Upload S3 → Store Link
+            and
+                Kafka->>Loy: Offset #105 → Credit +50 Krusty Coins (Idempotent by orderId!)
+            end
         end
     end
 ```

@@ -18,17 +18,20 @@ Suddenly, the Anchor House had two separate jobs:
 ### 🔧 Tech Review: `localhost`, `Client`, and `Server`
 
 ```mermaid
-%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff", "clusterBkg": "#f8fafc", "clusterBorder": "#94a3b8", "edgeLabelBackground": "#ffffff"}}}%%
 flowchart LR
-    subgraph SOLO["⚓ Eating at His Own Stove"]
-        LH["💻 localhost (127.0.0.1)<br/>Mr. Krabs cooks & eats on the exact same machine"]
-    end
+    subgraph CANVAS[" "]
+        direction LR
+        subgraph SOLO["⚓ Eating at His Own Stove"]
+            LH["💻 localhost (127.0.0.1)<br/>Mr. Krabs cooks & eats on the exact same machine"]
+        end
 
-    subgraph HOME["🛋️ Serving Pearl in the Living Room"]
-        CL["🐋 Client (Pearl)<br/>Sends the Request"] -->|"1. 'Bring me 5 patties!'"| SV["🦀 Server (Mr. Krabs)<br/>Processes & Responds"]
-        SV -->|"2. Serves 5 hot patties"| CL
+        subgraph HOME["🛋️ Serving Pearl in the Living Room"]
+            CL["🐋 Client (Pearl)<br/>Sends the Request"] -->|"1. 'Bring me 5 patties!'"| SV["🦀 Server (Mr. Krabs)<br/>Processes & Responds"]
+            SV -->|"2. Serves 5 hot patties"| CL
+        end
     end
-
+    style CANVAS fill:#ffffff,stroke:#cbd5e1,stroke-width:1px
 ```
 
 | 🍔 Bikini Bottom Story | 💻 Engineering Term | 🧠 What It Means |
@@ -57,21 +60,21 @@ Two headaches popped up right away:
 ### 🔧 Tech Review: `IP Address`, `DNS`, and `DNS Caching (TTL)`
 
 ```mermaid
-%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff", "clusterBkg": "#f8fafc", "clusterBorder": "#94a3b8", "edgeLabelBackground": "#ffffff"}}}%%
 sequenceDiagram
     autonumber
     participant Fish as 🐟 Client (Patrick's Shell-Phone)
     participant Note as 📝 Local DNS Cache<br/>(Rock Sticky Note)
     participant Book as 📖 DNS Resolver<br/>(Bikini Bottom Yellow Pages)
     participant KK as 🍔 Krusty Krab Server<br/>(IP: 34.117.59.81)
-
-    Fish->>Note: Do I already know krustykrab.bb?
-    Note-->>Fish: ❌ Not found (or TTL expired!)
-    Fish->>Book: What is the address for krustykrab.bb?
-    Book-->>Fish: 34.117.59.81 (TTL: 300 seconds)
-    Note over Fish,Note: Saves IP on sticky note for 5 minutes
-    Fish->>KK: Connects directly to 34.117.59.81
-
+    rect rgb(255, 255, 255)
+        Fish->>Note: Do I already know krustykrab.bb?
+        Note-->>Fish: ❌ Not found (or TTL expired!)
+        Fish->>Book: What is the address for krustykrab.bb?
+        Book-->>Fish: 34.117.59.81 (TTL: 300 seconds)
+        Note over Fish,Note: Saves IP on sticky note for 5 minutes
+        Fish->>KK: Connects directly to 34.117.59.81
+    end
 ```
 
 | 🍔 Bikini Bottom Story | 💻 Engineering Term | 🧠 What It Means |
@@ -101,18 +104,21 @@ When everyone squeezed through the single swinging wooden door, burger trays col
 ### 🔧 Tech Review: `Ports`
 
 ```mermaid
-%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff", "clusterBkg": "#f8fafc", "clusterBorder": "#94a3b8", "edgeLabelBackground": "#ffffff"}}}%%
 flowchart LR
-    C1["🐟 Regular Walk-In"] -->|"krustykrab.bb : 80"| P80
-    C2["🔒 Secure Order"] -->|"krustykrab.bb : 443"| P443
-    C3["🥬 Internal Supply"] -->|"internal : 5432"| P5432
+    subgraph CANVAS[" "]
+        direction LR
+        C1["🐟 Regular Walk-In"] -->|"krustykrab.bb : 80"| P80
+        C2["🔒 Secure Order"] -->|"krustykrab.bb : 443"| P443
+        C3["🥬 Internal Supply"] -->|"internal : 5432"| P5432
 
-    subgraph BLDG["🏠 One Server — IP: 34.117.59.81"]
-        P80["🚪 Port 80<br/>Unencrypted Web (HTTP)"]
-        P443["🚪 Port 443<br/>Secure Web (HTTPS)"]
-        P5432["🔐 Port 5432<br/>Database (PostgreSQL)"]
+        subgraph BLDG["🏠 One Server — IP: 34.117.59.81"]
+            P80["🚪 Port 80<br/>Unencrypted Web (HTTP)"]
+            P443["🚪 Port 443<br/>Secure Web (HTTPS)"]
+            P5432["🔐 Port 5432<br/>Database (PostgreSQL)"]
+        end
     end
-
+    style CANVAS fill:#ffffff,stroke:#cbd5e1,stroke-width:1px
 ```
 
 | 🍔 Bikini Bottom Story | 💻 Engineering Term | 🧠 What It Means |
@@ -137,26 +143,32 @@ Opening the Krusty Krab woke up Mr. Krabs' former best friend turned arch-rival 
 ### 🔧 Tech Review: `Firewall` and `NAT`
 
 ```mermaid
-%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff", "clusterBkg": "#f8fafc", "clusterBorder": "#94a3b8", "edgeLabelBackground": "#ffffff"}}}%%
 flowchart LR
-    subgraph FW_BOX["🛡️ Firewall — Blocking Plankton"]
-        OK["🐟 Paying Fish → Port 443"] --> FW["🦀 Firewall Rules"]
-        PL["🦠 Plankton → Port 5432"] --> FW
-        FW -->|"✅ ALLOW"| WEB["🚪 Port 443 (Web App)"]
-        FW -.->|"🚫 BLOCK!"| DB["🔐 Port 5432 (Formula DB)"]
+    subgraph CANVAS[" "]
+        direction LR
+        subgraph FW_BOX["🛡️ Firewall — Blocking Plankton"]
+            OK["🐟 Paying Fish → Port 443"] --> FW["🦀 Firewall Rules"]
+            PL["🦠 Plankton → Port 5432"] --> FW
+            FW -->|"✅ ALLOW"| WEB["🚪 Port 443 (Web App)"]
+            FW -.->|"🚫 BLOCK!"| DB["🔐 Port 5432 (Formula DB)"]
+        end
     end
-
+    style CANVAS fill:#ffffff,stroke:#cbd5e1,stroke-width:1px
 ```
 
 ```mermaid
-%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff", "clusterBkg": "#f8fafc", "clusterBorder": "#94a3b8", "edgeLabelBackground": "#ffffff"}}}%%
 flowchart LR
-    subgraph NAT_BOX["⚓ NAT — One Public Address for the Whole House"]
-        D1["🐋 Pearl's Phone<br/>Private: 192.168.1.10"] --> RT
-        D2["🦀 Krabs' Tablet<br/>Private: 192.168.1.11"] --> RT
-        RT["📮 Home Router (NAT Table)<br/>1 Public IP: 103.21.45.88<br/>---<br/>Port 50001 ↔ .10<br/>Port 50002 ↔ .11"] <--> NET["🌊 Bikini Bottom Internet<br/>Only sees 103.21.45.88"]
+    subgraph CANVAS[" "]
+        direction LR
+        subgraph NAT_BOX["⚓ NAT — One Public Address for the Whole House"]
+            D1["🐋 Pearl's Phone<br/>Private: 192.168.1.10"] --> RT
+            D2["🦀 Krabs' Tablet<br/>Private: 192.168.1.11"] --> RT
+            RT["📮 Home Router (NAT Table)<br/>1 Public IP: 103.21.45.88<br/>---<br/>Port 50001 ↔ .10<br/>Port 50002 ↔ .11"] <--> NET["🌊 Bikini Bottom Internet<br/>Only sees 103.21.45.88"]
+        end
     end
-
+    style CANVAS fill:#ffffff,stroke:#cbd5e1,stroke-width:1px
 ```
 
 | 🍔 Bikini Bottom Story | 💻 Engineering Term | 🧠 What It Means |
@@ -178,22 +190,25 @@ Soon, Pearl's friends told *their* friends, and lines wrapped around the reef! C
 ### 🔧 Tech Review: `Cloud Servers` and Dedicated Backend Compute
 
 ```mermaid
-%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff", "clusterBkg": "#f8fafc", "clusterBorder": "#94a3b8", "edgeLabelBackground": "#ffffff"}}}%%
 flowchart LR
-    subgraph OLD["🏚️ Anchor House Stove (Home PC)"]
-        O1["⚡ Power cuts kill service"]
-        O2["🐌 Tiny bandwidth"]
-        O3["💸 Expensive to buy hardware"]
+    subgraph CANVAS[" "]
+        direction LR
+        subgraph OLD["🏚️ Anchor House Stove (Home PC)"]
+            O1["⚡ Power cuts kill service"]
+            O2["🐌 Tiny bandwidth"]
+            O3["💸 Expensive to buy hardware"]
+        end
+
+        subgraph NEW["☁️ Commercial Marina Kitchen (Cloud Server)"]
+            N1["🔋 99.99% Uptime & Generators"]
+            N2["⚡ High-Speed Fiber Links"]
+            N3["🧽 Dedicated App Server (SpongeBob)<br/>Always listening & serving fast!"]
+        end
+
+        OLD -->|"Move to Production!"| NEW
     end
-
-    subgraph NEW["☁️ Commercial Marina Kitchen (Cloud Server)"]
-        N1["🔋 99.99% Uptime & Generators"]
-        N2["⚡ High-Speed Fiber Links"]
-        N3["🧽 Dedicated App Server (SpongeBob)<br/>Always listening & serving fast!"]
-    end
-
-    OLD -->|"Move to Production!"| NEW
-
+    style CANVAS fill:#ffffff,stroke:#cbd5e1,stroke-width:1px
 ```
 
 | 🍔 Bikini Bottom Story | 💻 Engineering Term | 🧠 What It Means |
@@ -212,30 +227,30 @@ Once SpongeBob started cranking out patties, customers requested home deliveries
 ### 🔧 Tech Review: `TCP` vs. `UDP`
 
 ```mermaid
-%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff", "clusterBkg": "#f8fafc", "clusterBorder": "#94a3b8", "edgeLabelBackground": "#ffffff"}}}%%
 sequenceDiagram
     participant Customer as 🐟 Client
     participant SpongeBob as 🧽 Server (SpongeBob)
+    rect rgb(255, 255, 255)
+        rect rgb(235, 245, 255)
+            Note over Customer,SpongeBob: 📦 TCP (Signed-Receipt Patty Crates — Reliable & Ordered)
+            Customer->>SpongeBob: SYN ("Knock knock, ready to talk?")
+            SpongeBob-->>Customer: SYN-ACK ("I'm ready! Are you?")
+            Customer->>SpongeBob: ACK ("Ready! Send the order!")
+            SpongeBob-->>Customer: Crate 1 ✅
+            Customer->>SpongeBob: Signed ACK (Got Crate 1!)
+            SpongeBob--xCustomer: Crate 2 ❌ (Dropped on coral reef!)
+            Note over SpongeBob: Missing signature → Automatically resends Crate 2!
+            SpongeBob-->>Customer: Crate 2 (Resent) ✅
+        end
 
-    rect rgb(235, 245, 255)
-        Note over Customer,SpongeBob: 📦 TCP (Signed-Receipt Patty Crates — Reliable & Ordered)
-        Customer->>SpongeBob: SYN ("Knock knock, ready to talk?")
-        SpongeBob-->>Customer: SYN-ACK ("I'm ready! Are you?")
-        Customer->>SpongeBob: ACK ("Ready! Send the order!")
-        SpongeBob-->>Customer: Crate 1 ✅
-        Customer->>SpongeBob: Signed ACK (Got Crate 1!)
-        SpongeBob--xCustomer: Crate 2 ❌ (Dropped on coral reef!)
-        Note over SpongeBob: Missing signature → Automatically resends Crate 2!
-        SpongeBob-->>Customer: Crate 2 (Resent) ✅
+        rect rgb(255, 245, 235)
+            Note over Customer,SpongeBob: 📣 UDP (Live Broadcast — Fastest Possible, No Retries)
+            SpongeBob-->>Customer: Frame 1!
+            SpongeBob--xCustomer: Frame 2! (Lost — move on!)
+            SpongeBob-->>Customer: Frame 3! (Stays 100% live!)
+        end
     end
-
-    rect rgb(255, 245, 235)
-        Note over Customer,SpongeBob: 📣 UDP (Live Broadcast — Fastest Possible, No Retries)
-        SpongeBob-->>Customer: Frame 1!
-        SpongeBob--xCustomer: Frame 2! (Lost — move on!)
-        SpongeBob-->>Customer: Frame 3! (Stays 100% live!)
-    end
-
 ```
 
 | Dimension | 📦 **`TCP`** (Signed-Receipt Crates) | 📣 **`UDP`** (Live Megaphone) |
@@ -262,22 +277,22 @@ Even with Back Hatch #5432 locked down, Plankton tried two sneaky street tricks 
 ### 🔧 Tech Review: `HTTPS / TLS`
 
 ```mermaid
-%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff", "clusterBkg": "#f8fafc", "clusterBorder": "#94a3b8", "edgeLabelBackground": "#ffffff"}}}%%
 sequenceDiagram
     autonumber
     participant Fish as 🐟 Customer Phone
     participant KK as 🍔 Krusty Krab Server (Port 443)
+    rect rgb(255, 255, 255)
+        Note over Fish,KK: 🔐 TLS Handshake (Verify Royal Seal + Pick Secret Padlock)
+        Fish->>KK: ClientHello ("Let's talk securely!")
+        KK-->>Fish: ServerHello + TLS Certificate (King Neptune's Verified Seal)
+        Note over Fish: Confirms it's the real Krusty Krab, not Plankton! ✅
+        Fish->>KK: Secret Encryption Key Established
 
-    Note over Fish,KK: 🔐 TLS Handshake (Verify Royal Seal + Pick Secret Padlock)
-    Fish->>KK: ClientHello ("Let's talk securely!")
-    KK-->>Fish: ServerHello + TLS Certificate (King Neptune's Verified Seal)
-    Note over Fish: Confirms it's the real Krusty Krab, not Plankton! ✅
-    Fish->>KK: Secret Encryption Key Established
-
-    Note over Fish,KK: 🔒 Encrypted HTTPS Traffic (Plankton Sees Pure Gibberish!)
-    Fish->>KK: 🔒 "Order: 2 Double Krabby Patties | Pay via UPI"
-    KK-->>Fish: 🔒 "Order #1042 confirmed — SpongeBob is on the grill!"
-
+        Note over Fish,KK: 🔒 Encrypted HTTPS Traffic (Plankton Sees Pure Gibberish!)
+        Fish->>KK: 🔒 "Order: 2 Double Krabby Patties | Pay via UPI"
+        KK-->>Fish: 🔒 "Order #1042 confirmed — SpongeBob is on the grill!"
+    end
 ```
 
 | 🍔 Bikini Bottom Story | 💻 Engineering Term | 🧠 What It Means |
@@ -291,14 +306,17 @@ sequenceDiagram
 Every piece you just learned works together on **every single tap** inside apps like Swiggy, PhonePe, or Netflix:
 
 ```mermaid
-%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff", "clusterBkg": "#f8fafc", "clusterBorder": "#94a3b8", "edgeLabelBackground": "#ffffff"}}}%%
 flowchart LR
-    U["🐟 Client<br/>(192.168.1.10)"] -->|"1. Private → Public IP"| NAT["📮 Home Router<br/>(NAT)"]
-    NAT -->|"2. Lookup IP<br/>(Checks TTL Cache)"| DNS["📖 DNS<br/>(Yellow Pages)"]
-    NAT -->|"3. TCP + TLS 🔒<br/>to 34.117.59.81:443"| FW["🦀 Firewall<br/>(Allows 443,<br/>Blocks 5432)"]
-    FW -->|"4. Safe Order!"| SRV["🧽 Cloud Server<br/>(SpongeBob : 443)"]
-    SRV -->|"Private Network Only"| DB["🔐 Formula DB<br/>(Port 5432)"]
-
+    subgraph CANVAS[" "]
+        direction LR
+        U["🐟 Client<br/>(192.168.1.10)"] -->|"1. Private → Public IP"| NAT["📮 Home Router<br/>(NAT)"]
+        NAT -->|"2. Lookup IP<br/>(Checks TTL Cache)"| DNS["📖 DNS<br/>(Yellow Pages)"]
+        NAT -->|"3. TCP + TLS 🔒<br/>to 34.117.59.81:443"| FW["🦀 Firewall<br/>(Allows 443,<br/>Blocks 5432)"]
+        FW -->|"4. Safe Order!"| SRV["🧽 Cloud Server<br/>(SpongeBob : 443)"]
+        SRV -->|"Private Network Only"| DB["🔐 Formula DB<br/>(Port 5432)"]
+    end
+    style CANVAS fill:#ffffff,stroke:#cbd5e1,stroke-width:1px
 ```
 
 ### 🌍 Real-World Systems Using These Exact Foundations

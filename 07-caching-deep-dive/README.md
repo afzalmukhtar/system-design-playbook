@@ -21,12 +21,16 @@ SpongeBob inspects what everyone is asking for during the 1:00 PM lunch rush and
 ### 🔧 Tech Review: `Hot Cache` & `Cache Warming`
 
 ```mermaid
-%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff", "clusterBkg": "#f8fafc", "clusterBorder": "#94a3b8", "edgeLabelBackground": "#ffffff"}}}%%
 flowchart LR
-    FISH["🐟 50,000 Hungry Fish"] --> APP["🧽 App Servers"]
-    APP -->|"1. Check Hot Counter First (1 ms!)"| CACHE[("🔥 Distributed Cache<br/>(Redis / Memcached)<br/>⚡ RAM Speed")]
-    CACHE -.->|"2. Cache MISS Only (5% traffic)<br/>Walk to Cellar (30–50 ms)"| DB[("📒 Master Pantry DB<br/>(PostgreSQL / Disk)")]
-    WARM["⏰ 11:50 AM Pre-Warming Job<br/>(Top Staples, Flash Deals, FAQs)"] -->|"Pre-Loads Hot Keys!"| CACHE
+    subgraph CANVAS[" "]
+        direction LR
+        FISH["🐟 50,000 Hungry Fish"] --> APP["🧽 App Servers"]
+        APP -->|"1. Check Hot Counter First (1 ms!)"| CACHE[("🔥 Distributed Cache<br/>(Redis / Memcached)<br/>⚡ RAM Speed")]
+        CACHE -.->|"2. Cache MISS Only (5% traffic)<br/>Walk to Cellar (30–50 ms)"| DB[("📒 Master Pantry DB<br/>(PostgreSQL / Disk)")]
+        WARM["⏰ 11:50 AM Pre-Warming Job<br/>(Top Staples, Flash Deals, FAQs)"] -->|"Pre-Loads Hot Keys!"| CACHE
+    end
+    style CANVAS fill:#ffffff,stroke:#cbd5e1,stroke-width:1px
 ```
 
 | 🍔 Bikini Bottom Story | 💻 Engineering Term | 🧠 What It Means |
@@ -56,26 +60,30 @@ The kitchen tests 4 different stocking playbooks:
 ### 🔧 Tech Review: `Cache-Aside`, `Read-Through`, `Write-Through`, & `Write-Back`
 
 ```mermaid
-%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff", "clusterBkg": "#f8fafc", "clusterBorder": "#94a3b8", "edgeLabelBackground": "#ffffff"}}}%%
 flowchart LR
-    subgraph CA["1️⃣ Cache-Aside (Lazy Loading — Default!)"]
-        A1["App"] -->|"1. Check"| C1["Cache"]
-        A1 -->|"2. On Miss: Read"| D1["DB"]
-        A1 -->|"3. Populate"| C1
-    end
+    subgraph CANVAS[" "]
+        direction LR
+        subgraph CA["1️⃣ Cache-Aside (Lazy Loading — Default!)"]
+            A1["App"] -->|"1. Check"| C1["Cache"]
+            A1 -->|"2. On Miss: Read"| D1["DB"]
+            A1 -->|"3. Populate"| C1
+        end
 
-    subgraph RT["2️⃣ Read-Through"]
-        A2["App"] -->|"Always asks Cache"| C2["Smart Cache"]
-        C2 -->|"Auto-fetches on Miss"| D2["DB"]
-    end
+        subgraph RT["2️⃣ Read-Through"]
+            A2["App"] -->|"Always asks Cache"| C2["Smart Cache"]
+            C2 -->|"Auto-fetches on Miss"| D2["DB"]
+        end
 
-    subgraph WT["3️⃣ Write-Through (Sync)"]
-        A3["App"] -->|"Write"| C3["Cache"] -->|"Sync Write"| D3["DB"]
-    end
+        subgraph WT["3️⃣ Write-Through (Sync)"]
+            A3["App"] -->|"Write"| C3["Cache"] -->|"Sync Write"| D3["DB"]
+        end
 
-    subgraph WB["4️⃣ Write-Back (Async)"]
-        A4["App"] -->|"Fast Write (ACK!)"| C4["Cache"] -.->|"Async Batch Flush"| D4["DB"]
+        subgraph WB["4️⃣ Write-Back (Async)"]
+            A4["App"] -->|"Fast Write (ACK!)"| C4["Cache"] -.->|"Async Batch Flush"| D4["DB"]
+        end
     end
+    style CANVAS fill:#ffffff,stroke:#cbd5e1,stroke-width:1px
 ```
 
 | 💻 Strategy | ✅ Superpower | ⚠️ Trade-Off | 🎯 Best Used For |
@@ -154,31 +162,32 @@ At `12:00:00 PM` sharp, **ALL 10,000 kitchen timers ding at the exact same secon
 ### 🔧 Tech Review: The 4 Caching Disasters Blueprint
 
 ```mermaid
-%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff", "clusterBkg": "#f8fafc", "clusterBorder": "#94a3b8", "edgeLabelBackground": "#ffffff"}}}%%
 sequenceDiagram
     participant Herd as 🐟 10,000 Anchovies
     participant BF as 🛡️ Bloom Filter / Lock
     participant Cache as 🔥 Redis Cache
     participant DB as 📒 Pantry DB
+    rect rgb(255, 255, 255)
+        rect rgb(255, 240, 240)
+            Note over Herd,DB: 1️⃣ & 2️⃣ Stampede / Thundering Herd Fix (Mutex Lock / Coalescing)
+            Herd->>Cache: 10,000 reads for expired "flash_patty" → MISS!
+            Herd->>BF: Acquire Lock (Only 1 Winner!)
+            BF->>DB: ✅ ONLY 1 Query goes to DB! (9,999 wait 20ms)
+            DB-->>Cache: Refills "flash_patty"
+            Cache-->>Herd: All 10,000 served cleanly!
+        end
 
-    rect rgb(255, 240, 240)
-        Note over Herd,DB: 1️⃣ & 2️⃣ Stampede / Thundering Herd Fix (Mutex Lock / Coalescing)
-        Herd->>Cache: 10,000 reads for expired "flash_patty" → MISS!
-        Herd->>BF: Acquire Lock (Only 1 Winner!)
-        BF->>DB: ✅ ONLY 1 Query goes to DB! (9,999 wait 20ms)
-        DB-->>Cache: Refills "flash_patty"
-        Cache-->>Herd: All 10,000 served cleanly!
-    end
+        rect rgb(235, 245, 255)
+            Note over Herd,DB: 3️⃣ Cache Penetration Fix (Bloom Filter + Null Cache)
+            Herd->>BF: Plankton asks for "patty:-999"
+            BF-->>Herd: ❌ Instantly Rejected! (0 DB hits!)
+        end
 
-    rect rgb(235, 245, 255)
-        Note over Herd,DB: 3️⃣ Cache Penetration Fix (Bloom Filter + Null Cache)
-        Herd->>BF: Plankton asks for "patty:-999"
-        BF-->>Herd: ❌ Instantly Rejected! (0 DB hits!)
-    end
-
-    rect rgb(235, 250, 240)
-        Note over Herd,DB: 4️⃣ Cache Avalanche Fix (TTL Jitter)
-        Note over Cache: Item A TTL = 3612s • Item B TTL = 3845s • Item C TTL = 4102s<br/>(Smooth staggered refresh — zero simultaneous crash!)
+        rect rgb(235, 250, 240)
+            Note over Herd,DB: 4️⃣ Cache Avalanche Fix (TTL Jitter)
+            Note over Cache: Item A TTL = 3612s • Item B TTL = 3845s • Item C TTL = 4102s<br/>(Smooth staggered refresh — zero simultaneous crash!)
+        end
     end
 ```
 
@@ -194,12 +203,16 @@ sequenceDiagram
 ## 🗺️ Summary: The Multi-Layer Caching Stack
 
 ```mermaid
-%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff", "clusterBkg": "#f8fafc", "clusterBorder": "#94a3b8", "edgeLabelBackground": "#ffffff"}}}%%
 flowchart LR
-    U["📱 Browser / App<br/>(Local Cache)"] --> CDN["🌍 Edge CDN<br/>(Static Images/CSS)"]
-    CDN --> APP["🧽 App Servers<br/>(In-Process L1 Cache)"]
-    APP --> REDIS["🔥 Distributed Redis<br/>(L2 Cache + Jitter TTL +<br/>Bloom Filter + Mutex)"]
-    REDIS -.->|"~5–10% Misses Only"| DB[("📒 Master Pantry DB")]
+    subgraph CANVAS[" "]
+        direction LR
+        U["📱 Browser / App<br/>(Local Cache)"] --> CDN["🌍 Edge CDN<br/>(Static Images/CSS)"]
+        CDN --> APP["🧽 App Servers<br/>(In-Process L1 Cache)"]
+        APP --> REDIS["🔥 Distributed Redis<br/>(L2 Cache + Jitter TTL +<br/>Bloom Filter + Mutex)"]
+        REDIS -.->|"~5–10% Misses Only"| DB[("📒 Master Pantry DB")]
+    end
+    style CANVAS fill:#ffffff,stroke:#cbd5e1,stroke-width:1px
 ```
 
 ### 🌍 Real-World Examples

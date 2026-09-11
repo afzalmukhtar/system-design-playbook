@@ -26,14 +26,18 @@ Now a single customer order bounces across **7 different stations**! When Pearl'
 ### 🔧 Tech Review: Monolith vs. Microservices & Observability Stack
 
 ```mermaid
-%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff", "clusterBkg": "#f8fafc", "clusterBorder": "#94a3b8", "edgeLabelBackground": "#ffffff"}}}%%
 flowchart LR
-    U["🐟 Request<br/>(Trace ID: tr_991)"] --> GW["🛡️ API Gateway"]
-    GW --> S1["🍔 Order Service<br/>(Sidecar Proxy)"]
-    S1 -->|"gRPC + mTLS"| S2["💳 Payment Service<br/>(Sidecar Proxy)"]
-    S2 -->|"gRPC + mTLS"| S3["🚚 Dispatch Service<br/>(Sidecar Proxy)"]
+    subgraph CANVAS[" "]
+        direction LR
+        U["🐟 Request<br/>(Trace ID: tr_991)"] --> GW["🛡️ API Gateway"]
+        GW --> S1["🍔 Order Service<br/>(Sidecar Proxy)"]
+        S1 -->|"gRPC + mTLS"| S2["💳 Payment Service<br/>(Sidecar Proxy)"]
+        S2 -->|"gRPC + mTLS"| S3["🚚 Dispatch Service<br/>(Sidecar Proxy)"]
 
-    S1 & S2 & S3 -.->|"JSON Logs + p99 Metrics + Trace Spans"| OBS["📊 Observability Stack<br/>(Prometheus / Grafana / Jaeger / Langfuse)"]
+        S1 & S2 & S3 -.->|"JSON Logs + p99 Metrics + Trace Spans"| OBS["📊 Observability Stack<br/>(Prometheus / Grafana / Jaeger / Langfuse)"]
+    end
+    style CANVAS fill:#ffffff,stroke:#cbd5e1,stroke-width:1px
 ```
 
 | Dimension | 🏠 **Modular Monolith** | 🧩 **Microservices** |

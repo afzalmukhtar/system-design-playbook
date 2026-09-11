@@ -24,19 +24,20 @@ Two things broke immediately:
 ### 🔧 Tech Review: `Object Storage (S3)` & `Pre-Signed URLs`
 
 ```mermaid
-%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff", "clusterBkg": "#f8fafc", "clusterBorder": "#94a3b8", "edgeLabelBackground": "#ffffff"}}}%%
 sequenceDiagram
     autonumber
     participant Pearl as 🐋 Client (Pearl's Phone)
     participant App as 🧽 Krusty Krab App Server
     participant S3 as 📦 Object Storage (AWS S3 / GCS)
-
-    Pearl->>App: "I want to upload a 100 MB patty video!"
-    Note over App: Checks Auth + Permissions (zero heavy bytes!)
-    App-->>Pearl: 🎟️ Returns Pre-Signed Upload URL (Expires in 5 mins!)
-    Pearl->>S3: 🚀 Uploads 100 MB video DIRECTLY to S3!
-    S3-->>Pearl: 200 OK (Stored!)
-    Pearl->>App: "Done! Save s3://bucket/video901.mp4 in DB!"
+    rect rgb(255, 255, 255)
+        Pearl->>App: "I want to upload a 100 MB patty video!"
+        Note over App: Checks Auth + Permissions (zero heavy bytes!)
+        App-->>Pearl: 🎟️ Returns Pre-Signed Upload URL (Expires in 5 mins!)
+        Pearl->>S3: 🚀 Uploads 100 MB video DIRECTLY to S3!
+        S3-->>Pearl: 200 OK (Stored!)
+        Pearl->>App: "Done! Save s3://bucket/video901.mp4 in DB!"
+    end
 ```
 
 ---
@@ -61,17 +62,21 @@ When a customer types `"crispy spicy jalapeño"`, Sandy instantly glances at tho
 ### 🔧 Tech Review: `Full-Text Inverted Index (Elasticsearch & BM25)`
 
 ```mermaid
-%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff", "clusterBkg": "#f8fafc", "clusterBorder": "#94a3b8", "edgeLabelBackground": "#ffffff"}}}%%
 flowchart LR
-    Q["🔍 Query: 'crispy spicy jalapeno'"] --> INV
+    subgraph CANVAS[" "]
+        direction LR
+        Q["🔍 Query: 'crispy spicy jalapeno'"] --> INV
 
-    subgraph INV["📖 Inverted Index (Elasticsearch / OpenSearch)"]
-        W1["crispy → [ #4, #19, #882 ]"]
-        W2["spicy → [ #19, #405, #882 ]"]
-        W3["jalapeno → [ #19, #901 ]"]
+        subgraph INV["📖 Inverted Index (Elasticsearch / OpenSearch)"]
+            W1["crispy → [ #4, #19, #882 ]"]
+            W2["spicy → [ #19, #405, #882 ]"]
+            W3["jalapeno → [ #19, #901 ]"]
+        end
+
+        INV -->|"Intersect + BM25 Score<br/>(Rare words score higher!)"| RES["🏆 #1: Recipe #19 (10 ms!)"]
     end
-
-    INV -->|"Intersect + BM25 Score<br/>(Rare words score higher!)"| RES["🏆 #1: Recipe #19 (10 ms!)"]
+    style CANVAS fill:#ffffff,stroke:#cbd5e1,stroke-width:1px
 ```
 
 ---
@@ -104,11 +109,15 @@ You **CANNOT** paste all 1,000,000 pages into the AI's brain at once (it's too h
 ### 🔧 Tech Review: `Chunking`, `Embeddings`, & `Vector DBs (HNSW)`
 
 ```mermaid
-%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff", "clusterBkg": "#f8fafc", "clusterBorder": "#94a3b8", "edgeLabelBackground": "#ffffff"}}}%%
 flowchart LR
-    DOC["📚 1,000,000 PDFs & Menus"] --> CH["✂️ 1. Chunking<br/>(300–500 tokens +<br/>15% overlap + header)"]
-    CH --> EMB["🧭 2. Embedding Model<br/>Text → Float Vector<br/>[0.12, -0.84, ..., 0.45]"]
-    EMB --> VDB[("🗺️ 3. Vector Database<br/>(Pinecone / Qdrant / pgvector)<br/>HNSW Multi-Layer Graph Index")]
+    subgraph CANVAS[" "]
+        direction LR
+        DOC["📚 1,000,000 PDFs & Menus"] --> CH["✂️ 1. Chunking<br/>(300–500 tokens +<br/>15% overlap + header)"]
+        CH --> EMB["🧭 2. Embedding Model<br/>Text → Float Vector<br/>[0.12, -0.84, ..., 0.45]"]
+        EMB --> VDB[("🗺️ 3. Vector Database<br/>(Pinecone / Qdrant / pgvector)<br/>HNSW Multi-Layer Graph Index")]
+    end
+    style CANVAS fill:#ffffff,stroke:#cbd5e1,stroke-width:1px
 ```
 
 ---
@@ -126,15 +135,19 @@ Sandy launches her Meaning Map and everyone cheers—until two hilarious failure
 ### 🔧 Tech Review: `Hybrid Search (BM25 + Vector)`, `Reranking`, & `Context Management`
 
 ```mermaid
-%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff", "clusterBkg": "#f8fafc", "clusterBorder": "#94a3b8", "edgeLabelBackground": "#ffffff"}}}%%
 flowchart LR
-    Q["❓ User Question:<br/>'Refund policy for SKU KP-9921?'"] --> BM25["📖 BM25 Keyword Search<br/>(Top 50 exact matches)"]
-    Q --> VEC["🗺️ Vector HNSW Search<br/>(Top 50 semantic matches)"]
-    BM25 --> RRF["🔀 Fusion (RRF)<br/>Merged Top 50"]
-    VEC --> RRF
-    RRF --> RERANK["⚖️ Cross-Encoder Reranker<br/>(Deeply scores Top 50 → Top 5!)"]
-    RERANK --> CTX["📦 Context Manager<br/>(Dedupe, Token Budget, Citations)"]
-    CTX --> LLM["🤖 LLM Generates Grounded Answer!"]
+    subgraph CANVAS[" "]
+        direction LR
+        Q["❓ User Question:<br/>'Refund policy for SKU KP-9921?'"] --> BM25["📖 BM25 Keyword Search<br/>(Top 50 exact matches)"]
+        Q --> VEC["🗺️ Vector HNSW Search<br/>(Top 50 semantic matches)"]
+        BM25 --> RRF["🔀 Fusion (RRF)<br/>Merged Top 50"]
+        VEC --> RRF
+        RRF --> RERANK["⚖️ Cross-Encoder Reranker<br/>(Deeply scores Top 50 → Top 5!)"]
+        RERANK --> CTX["📦 Context Manager<br/>(Dedupe, Token Budget, Citations)"]
+        CTX --> LLM["🤖 LLM Generates Grounded Answer!"]
+    end
+    style CANVAS fill:#ffffff,stroke:#cbd5e1,stroke-width:1px
 ```
 
 ---
@@ -159,23 +172,27 @@ Sandy's Smart AI Librarian aced her demo with 50 documents—then broke in 5 sne
 ## 🗺️ Summary: End-to-End Media, Search, & Production RAG Architecture
 
 ```mermaid
-%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff", "clusterBkg": "#f8fafc", "clusterBorder": "#94a3b8", "edgeLabelBackground": "#ffffff"}}}%%
 flowchart TB
-    subgraph INGEST["📥 Offline / Async Ingestion Pipeline"]
-        UP["📤 Pre-Signed URL Upload"] --> S3[("📦 Object Storage (S3)")]
-        S3 --> PARSE["✂️ Parse + Contextual Chunking<br/>+ ACL Metadata"]
-        PARSE --> ES[("📖 Elasticsearch<br/>(BM25 Inverted Index)")]
-        PARSE --> VDB[("🗺️ Vector DB<br/>(HNSW Embeddings)")]
-    end
+    subgraph CANVAS[" "]
+        direction TB
+        subgraph INGEST["📥 Offline / Async Ingestion Pipeline"]
+            UP["📤 Pre-Signed URL Upload"] --> S3[("📦 Object Storage (S3)")]
+            S3 --> PARSE["✂️ Parse + Contextual Chunking<br/>+ ACL Metadata"]
+            PARSE --> ES[("📖 Elasticsearch<br/>(BM25 Inverted Index)")]
+            PARSE --> VDB[("🗺️ Vector DB<br/>(HNSW Embeddings)")]
+        end
 
-    subgraph QUERY["⚡ Live Search & AI Query Path"]
-        U["🐟 User Question"] --> ACL["🔐 Pre-Filter by User ACL"]
-        ACL --> ES & VDB
-        ES & VDB --> RRF["🔀 Hybrid Fusion (RRF)"]
-        RRF --> RR["⚖️ Cross-Encoder Reranker<br/>(Top 50 → Top 5)"]
-        RR --> LLM["🤖 LLM + Citations + Guardrails"]
-        LLM -->|"SSE Stream"| U
+        subgraph QUERY["⚡ Live Search & AI Query Path"]
+            U["🐟 User Question"] --> ACL["🔐 Pre-Filter by User ACL"]
+            ACL --> ES & VDB
+            ES & VDB --> RRF["🔀 Hybrid Fusion (RRF)"]
+            RRF --> RR["⚖️ Cross-Encoder Reranker<br/>(Top 50 → Top 5)"]
+            RR --> LLM["🤖 LLM + Citations + Guardrails"]
+            LLM -->|"SSE Stream"| U
+        end
     end
+    style CANVAS fill:#ffffff,stroke:#cbd5e1,stroke-width:1px
 ```
 
 ### 🌍 Real-World Examples

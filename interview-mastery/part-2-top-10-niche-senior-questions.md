@@ -42,43 +42,48 @@
 ## 4. End-to-End Payment Architecture & Failure-Safe Flow
 
 ```mermaid
-%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff", "clusterBkg": "#f8fafc", "clusterBorder": "#94a3b8", "edgeLabelBackground": "#ffffff"}}}%%
 flowchart LR
-    C["📱 Customer App"] -->|"Idempotency-Key"| GW["🛡️ API Gateway"]
-    GW --> PAY["💳 Payment Service<br/>(State Machine)"]
-    PAY -->|"ACID TX:<br/>Order + Outbox"| DB[("📒 Payment & Ledger DB<br/>(PostgreSQL ACID)")]
-    PAY -->|"Circuit Breaker +<br/>Idempotent Call"| EXEC["🔌 PSP Executor"]
-    EXEC <-->|"UPI / Cards"| PSP["🏦 External PSP<br/>(NPCI / Razorpay / Stripe)"]
-    PSP -->|"Signed HMAC Webhook"| WH["🔔 Webhook Handler"] --> PAY
-    DB -->|"CDC / Outbox"| K["📼 Kafka: payment-events"] --> ORD["🍔 Order / Settlement"]
-    PSP -.->|"T+1 Settlement File (S3)"| RECON["⚖️ Reconciliation Engine"] <--> DB
+    subgraph CANVAS[" "]
+        direction LR
+        C["📱 Customer App"] -->|"Idempotency-Key"| GW["🛡️ API Gateway"]
+        GW --> PAY["💳 Payment Service<br/>(State Machine)"]
+        PAY -->|"ACID TX:<br/>Order + Outbox"| DB[("📒 Payment & Ledger DB<br/>(PostgreSQL ACID)")]
+        PAY -->|"Circuit Breaker +<br/>Idempotent Call"| EXEC["🔌 PSP Executor"]
+        EXEC <-->|"UPI / Cards"| PSP["🏦 External PSP<br/>(NPCI / Razorpay / Stripe)"]
+        PSP -->|"Signed HMAC Webhook"| WH["🔔 Webhook Handler"] --> PAY
+        DB -->|"CDC / Outbox"| K["📼 Kafka: payment-events"] --> ORD["🍔 Order / Settlement"]
+        PSP -.->|"T+1 Settlement File (S3)"| RECON["⚖️ Reconciliation Engine"] <--> DB
+    end
+    style CANVAS fill:#ffffff,stroke:#cbd5e1,stroke-width:1px
 ```
 
 ```mermaid
-%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff", "clusterBkg": "#f8fafc", "clusterBorder": "#94a3b8", "edgeLabelBackground": "#ffffff"}}}%%
 sequenceDiagram
     autonumber
     participant Client
     participant Pay as Payment Service
     participant DB as PostgreSQL (ACID)
     participant PSP as External Bank / UPI
+    rect rgb(255, 255, 255)
+        Client->>Pay: POST /payments (Idempotency-Key: K1, ₹500)
+        Pay->>DB: INSERT payment_orders (key=K1, status=PENDING)
+        Note over DB: UNIQUE(idempotency_key) blocks concurrent duplicates!
+        Pay->>PSP: Charge ₹500 (psp_idempotency_key=K1)
+        PSP--xPay: ⚠️ Network Timeout after 15s! (Did Bank charge or not?!)
+        Note over Pay: Status stays PENDING (NEVER blindly retry a new charge!)
+        Pay-->>Client: 202 Accepted ("Payment Pending — Checking with Bank...")
 
-    Client->>Pay: POST /payments (Idempotency-Key: K1, ₹500)
-    Pay->>DB: INSERT payment_orders (key=K1, status=PENDING)
-    Note over DB: UNIQUE(idempotency_key) blocks concurrent duplicates!
-    Pay->>PSP: Charge ₹500 (psp_idempotency_key=K1)
-    PSP--xPay: ⚠️ Network Timeout after 15s! (Did Bank charge or not?!)
-    Note over Pay: Status stays PENDING (NEVER blindly retry a new charge!)
-    Pay-->>Client: 202 Accepted ("Payment Pending — Checking with Bank...")
+        par Safety Net A: Async Webhook
+            PSP->>Pay: Signed Webhook { key: K1, status: CAPTURED }
+        and Safety Net B: Status Poller
+            Pay->>PSP: GET /status/K1 (Backoff Poller)
+            PSP-->>Pay: CAPTURED
+        end
 
-    par Safety Net A: Async Webhook
-        PSP->>Pay: Signed Webhook { key: K1, status: CAPTURED }
-    and Safety Net B: Status Poller
-        Pay->>PSP: GET /status/K1 (Backoff Poller)
-        PSP-->>Pay: CAPTURED
+        Pay->>DB: BEGIN; UPDATE status=SUCCESS; INSERT Double-Entry Ledger Rows; INSERT Outbox; COMMIT;
     end
-
-    Pay->>DB: BEGIN; UPDATE status=SUCCESS; INSERT Double-Entry Ledger Rows; INSERT Outbox; COMMIT;
 ```
 
 ## 5. Deep-Dive Engineering Mechanics
@@ -128,40 +133,45 @@ sequenceDiagram
 ## 4. End-to-End Architecture & Anti-Race Checkout Flow
 
 ```mermaid
-%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff", "clusterBkg": "#f8fafc", "clusterBorder": "#94a3b8", "edgeLabelBackground": "#ffffff"}}}%%
 flowchart LR
-    MKT["📢 Marketing Portal"] -->|"Define JSON Rule AST"| CDB[("📒 Coupon DB (PostgreSQL)")]
-    CDB -.->|"Sync Active Rules"| RCACHE[("🔥 Redis Rule &<br/>Global Budget Counters")]
-    SEG["⚙️ Async Segment Engine"] -->|"Pre-Compute"| WALLET[("🔥 Redis User Wallets<br/>user:42 → [NEW50, UPI100]")]
+    subgraph CANVAS[" "]
+        direction LR
+        MKT["📢 Marketing Portal"] -->|"Define JSON Rule AST"| CDB[("📒 Coupon DB (PostgreSQL)")]
+        CDB -.->|"Sync Active Rules"| RCACHE[("🔥 Redis Rule &<br/>Global Budget Counters")]
+        SEG["⚙️ Async Segment Engine"] -->|"Pre-Compute"| WALLET[("🔥 Redis User Wallets<br/>user:42 → [NEW50, UPI100]")]
 
-    U["📱 User Opens Cart"] -->|"1. Instant List (<10ms)"| CS["🏷️ Coupon Service"]
-    CS <--> WALLET
-    CS <--> RCACHE
+        U["📱 User Opens Cart"] -->|"1. Instant List (<10ms)"| CS["🏷️ Coupon Service"]
+        CS <--> WALLET
+        CS <--> RCACHE
 
-    U -->|"2. Checkout Apply"| ORD["🍔 Order Service"] --> CS
-    CS -->|"3. Atomic Reserve<br/>(Lua Script + SQL UNIQUE)"| RCACHE
-    CS -->|"4. Persist Reservation"| RDB[("📒 Redemptions DB<br/>UNIQUE(user_id, coupon_id)")]
+        U -->|"2. Checkout Apply"| ORD["🍔 Order Service"] --> CS
+        CS -->|"3. Atomic Reserve<br/>(Lua Script + SQL UNIQUE)"| RCACHE
+        CS -->|"4. Persist Reservation"| RDB[("📒 Redemptions DB<br/>UNIQUE(user_id, coupon_id)")]
+    end
+    style CANVAS fill:#ffffff,stroke:#cbd5e1,stroke-width:1px
 ```
 
 ```mermaid
-%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff", "clusterBkg": "#f8fafc", "clusterBorder": "#94a3b8", "edgeLabelBackground": "#ffffff"}}}%%
 sequenceDiagram
     autonumber
     participant Attacker as 🦠 Bot Firing 10 Parallel Requests
     participant CS as Coupon Service
     participant Redis as Redis (Lua Script)
     participant DB as PostgreSQL (Redemptions)
-
-    Attacker->>CS: 10 simultaneous POST /reserve { user: 42, code: "FREE500" }
-    CS->>DB: INSERT INTO redemptions (user_id=42, coupon_id=9, status='RESERVED', expires_at=+10m)
-    Note over DB: UNIQUE(user_id, coupon_id) constraint!<br/>ONLY 1 request succeeds! 9 immediately fail with 409 Conflict! ✅
-    CS->>Redis: Atomic Lua: IF global_budget >= 500 THEN DECRBY global_budget 500
-    alt Budget Available ✅
-        Redis-->>CS: Reserved! (Remaining budget updated atomically)
-        CS-->>Attacker: 200 OK (1 single valid discount applied!)
-    else Budget Exhausted ❌
-        Redis-->>CS: SOLD_OUT
-        CS->>DB: Rollback reservation & return "Coupon Expired!"
+    rect rgb(255, 255, 255)
+        Attacker->>CS: 10 simultaneous POST /reserve { user: 42, code: "FREE500" }
+        CS->>DB: INSERT INTO redemptions (user_id=42, coupon_id=9, status='RESERVED', expires_at=+10m)
+        Note over DB: UNIQUE(user_id, coupon_id) constraint!<br/>ONLY 1 request succeeds! 9 immediately fail with 409 Conflict! ✅
+        CS->>Redis: Atomic Lua: IF global_budget >= 500 THEN DECRBY global_budget 500
+        alt Budget Available ✅
+            Redis-->>CS: Reserved! (Remaining budget updated atomically)
+            CS-->>Attacker: 200 OK (1 single valid discount applied!)
+        else Budget Exhausted ❌
+            Redis-->>CS: SOLD_OUT
+            CS->>DB: Rollback reservation & return "Coupon Expired!"
+        end
     end
 ```
 
@@ -210,26 +220,30 @@ Every indexed chunk in **both Elasticsearch (BM25) and Vector DB (HNSW)** stores
 ## 4. End-to-End Multi-Tenant Production RAG Architecture
 
 ```mermaid
-%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff", "clusterBkg": "#f8fafc", "clusterBorder": "#94a3b8", "edgeLabelBackground": "#ffffff"}}}%%
 flowchart TB
-    subgraph INGEST["📥 1. Event-Driven Ingestion & Sync Pipeline"]
-        SRC["📁 Drive / Slack / S3"] -->|"Webhook / CDC"| K["📼 Kafka: doc-events"]
-        K --> PARSE["⚙️ Parser (OCR/Tables) +<br/>Contextual Chunking + ACL Tags"]
-        PARSE --> EMB["🧭 Embedding Service"]
-        PARSE --> ES[("📖 Elasticsearch<br/>(BM25 + tenant_id Shard)")]
-        EMB --> VDB[("🗺️ Vector DB (Qdrant/Pinecone)<br/>HNSW int8 + Tenant Partitions")]
-    end
+    subgraph CANVAS[" "]
+        direction TB
+        subgraph INGEST["📥 1. Event-Driven Ingestion & Sync Pipeline"]
+            SRC["📁 Drive / Slack / S3"] -->|"Webhook / CDC"| K["📼 Kafka: doc-events"]
+            K --> PARSE["⚙️ Parser (OCR/Tables) +<br/>Contextual Chunking + ACL Tags"]
+            PARSE --> EMB["🧭 Embedding Service"]
+            PARSE --> ES[("📖 Elasticsearch<br/>(BM25 + tenant_id Shard)")]
+            EMB --> VDB[("🗺️ Vector DB (Qdrant/Pinecone)<br/>HNSW int8 + Tenant Partitions")]
+        end
 
-    subgraph QUERY["⚡ 2. Sub-1.5s Online Query, Memory & Guardrails"]
-        U["👤 Enterprise User"] --> GW["🛡️ Input Guardrail<br/>(PII Redact + Prompt Injection Check)"]
-        GW --> AUTH["🔐 Fetch User ACL Groups<br/>(Cached in Redis)"]
-        AUTH -->|"Mandatory Pre-Filter!"| RET["🔀 Hybrid Retrieval<br/>(BM25 Top 50 + Vector Top 50 → RRF)"]
-        RET <--> ES & VDB
-        RET --> RR["⚖️ Cross-Encoder Reranker<br/>(Top 50 → Top 5–8 + Score Threshold)"]
-        RR --> MEM["🧠 Multi-Layer Memory<br/>(Redis Short-Term + Summary DB)"]
-        MEM --> LLM["🤖 LLM Generation<br/>(Strict Citations Prompt)"]
-        LLM --> OUTG["🛡️ Output Guardrail +<br/>Async Faithfulness Evals"] -->|"SSE Token Stream"| U
+        subgraph QUERY["⚡ 2. Sub-1.5s Online Query, Memory & Guardrails"]
+            U["👤 Enterprise User"] --> GW["🛡️ Input Guardrail<br/>(PII Redact + Prompt Injection Check)"]
+            GW --> AUTH["🔐 Fetch User ACL Groups<br/>(Cached in Redis)"]
+            AUTH -->|"Mandatory Pre-Filter!"| RET["🔀 Hybrid Retrieval<br/>(BM25 Top 50 + Vector Top 50 → RRF)"]
+            RET <--> ES & VDB
+            RET --> RR["⚖️ Cross-Encoder Reranker<br/>(Top 50 → Top 5–8 + Score Threshold)"]
+            RR --> MEM["🧠 Multi-Layer Memory<br/>(Redis Short-Term + Summary DB)"]
+            MEM --> LLM["🤖 LLM Generation<br/>(Strict Citations Prompt)"]
+            LLM --> OUTG["🛡️ Output Guardrail +<br/>Async Faithfulness Evals"] -->|"SSE Token Stream"| U
+        end
     end
+    style CANVAS fill:#ffffff,stroke:#cbd5e1,stroke-width:1px
 ```
 
 ## 5. Deep-Dive Engineering Mechanics
@@ -272,21 +286,25 @@ flowchart TB
 ## 3. End-to-End Architecture & Streaming Token Accounting
 
 ```mermaid
-%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff", "clusterBkg": "#f8fafc", "clusterBorder": "#94a3b8", "edgeLabelBackground": "#ffffff"}}}%%
 flowchart LR
-    APP["📱 Client Apps"] --> GW
+    subgraph CANVAS[" "]
+        direction LR
+        APP["📱 Client Apps"] --> GW
 
-    subgraph GW["🧠 LLM Inference Gateway"]
-        PII["🔒 1. PII Redactor<br/>(Mask PAN/Email/Phone)"] --> RL["⚖️ 2. Token-Aware Rate Limiter<br/>(Redis TPM + Dollar Budget)"]
-        RL --> SC{"⚡ 3. Semantic Cache<br/>(Vector Sim ≥ 0.96?)"}
-        SC -->|"HIT (35ms, $0!)"| RESP["📤 Stream Cached Answer"]
-        SC -->|"MISS"| RT["🔀 4. Smart Model Router<br/>(Latency / Cost / Circuit Breaker)"]
+        subgraph GW["🧠 LLM Inference Gateway"]
+            PII["🔒 1. PII Redactor<br/>(Mask PAN/Email/Phone)"] --> RL["⚖️ 2. Token-Aware Rate Limiter<br/>(Redis TPM + Dollar Budget)"]
+            RL --> SC{"⚡ 3. Semantic Cache<br/>(Vector Sim ≥ 0.96?)"}
+            SC -->|"HIT (35ms, $0!)"| RESP["📤 Stream Cached Answer"]
+            SC -->|"MISS"| RT["🔀 4. Smart Model Router<br/>(Latency / Cost / Circuit Breaker)"]
+        end
+
+        RT -->|"Primary"| P1["☁️ Gemini / OpenAI Region A"]
+        RT -.->|"Breaker Open (429/5xx)"| P2["☁️ Fallback Provider / vLLM GPU"]
+        P1 & P2 -->|"SSE Stream + Usage"| GW
+        GW -.->|"Async Exact Token Reconcile"| K["📼 Kafka → Billing & Evals DB"]
     end
-
-    RT -->|"Primary"| P1["☁️ Gemini / OpenAI Region A"]
-    RT -.->|"Breaker Open (429/5xx)"| P2["☁️ Fallback Provider / vLLM GPU"]
-    P1 & P2 -->|"SSE Stream + Usage"| GW
-    GW -.->|"Async Exact Token Reconcile"| K["📼 Kafka → Billing & Evals DB"]
+    style CANVAS fill:#ffffff,stroke:#cbd5e1,stroke-width:1px
 ```
 
 ## 4. Deep-Dive Engineering Mechanics
@@ -337,21 +355,25 @@ flowchart LR
 ## 4. End-to-End Architecture & Crash-Safe Lease Flow
 
 ```mermaid
-%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff", "clusterBkg": "#f8fafc", "clusterBorder": "#94a3b8", "edgeLabelBackground": "#ffffff"}}}%%
 flowchart LR
-    CLIENTS["🍔 Order / Billing Services"] --> API["📅 Scheduler API"]
-    API -->|"Write to (minute_bucket, shard)"| DB[("🗄️ Time-Bucketed Job Store<br/>(Sharded SQL / Cassandra)")]
+    subgraph CANVAS[" "]
+        direction LR
+        CLIENTS["🍔 Order / Billing Services"] --> API["📅 Scheduler API"]
+        API -->|"Write to (minute_bucket, shard)"| DB[("🗄️ Time-Bucketed Job Store<br/>(Sharded SQL / Cassandra)")]
 
-    subgraph POLL["⏰ Distributed Poller Fleet (Partitioned by Shard)"]
-        P1["Poller Shard 0..15"]
-        P2["Poller Shard 16..31"]
+        subgraph POLL["⏰ Distributed Poller Fleet (Partitioned by Shard)"]
+            P1["Poller Shard 0..15"]
+            P2["Poller Shard 16..31"]
+        end
+
+        DB -->|"Reads Current Minute Bucket<br/>+ Acquires Lease (lease_until)"| POLL
+        POLL -->|"Publishes Due Jobs"| K["📼 Kafka: due-jobs<br/>(High-Throughput Buffer)"]
+        K --> WRK["⚙️ Stateless Worker Fleet<br/>(Executes HTTP / gRPC / Lambda)"]
+        WRK -->|"Heartbeat / ACK Done"| DB
+        WRK -.->|"Max Retries Failed"| DLQ["🗑️ DLQ + Alert"]
     end
-
-    DB -->|"Reads Current Minute Bucket<br/>+ Acquires Lease (lease_until)"| POLL
-    POLL -->|"Publishes Due Jobs"| K["📼 Kafka: due-jobs<br/>(High-Throughput Buffer)"]
-    K --> WRK["⚙️ Stateless Worker Fleet<br/>(Executes HTTP / gRPC / Lambda)"]
-    WRK -->|"Heartbeat / ACK Done"| DB
-    WRK -.->|"Max Retries Failed"| DLQ["🗑️ DLQ + Alert"]
+    style CANVAS fill:#ffffff,stroke:#cbd5e1,stroke-width:1px
 ```
 
 ## 5. Deep-Dive Engineering Mechanics
@@ -401,34 +423,39 @@ flowchart LR
 ## 4. End-to-End Stateful Room Architecture & Sync Flow
 
 ```mermaid
-%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff", "clusterBkg": "#f8fafc", "clusterBorder": "#94a3b8", "edgeLabelBackground": "#ffffff"}}}%%
 flowchart LR
-    U1["👤 Editor A (Mumbai)"] <-->|"WebSocket"| LB["⚖️ Consistent Hash Router<br/>(Routes by doc_id!)"]
-    U2["👤 Editor B (London)"] <-->|"WebSocket"| LB
+    subgraph CANVAS[" "]
+        direction LR
+        U1["👤 Editor A (Mumbai)"] <-->|"WebSocket"| LB["⚖️ Consistent Hash Router<br/>(Routes by doc_id!)"]
+        U2["👤 Editor B (London)"] <-->|"WebSocket"| LB
 
-    LB -->|"ALL Editors of Doc #42<br/>Meet on ONE Server!"| CS["🧠 Collaboration Server #7<br/>(Holds Doc #42 CRDT/OT in RAM)<br/>Broadcasts Ops in <20ms!"]
+        LB -->|"ALL Editors of Doc #42<br/>Meet on ONE Server!"| CS["🧠 Collaboration Server #7<br/>(Holds Doc #42 CRDT/OT in RAM)<br/>Broadcasts Ops in <20ms!"]
 
-    CS -->|"Async Batch Flush (Every 5s)"| OPLOG[("📜 Append-Only Op Log<br/>(Cassandra / Kafka)")]
-    CS -->|"Periodic Compacted Snapshot"| S3[("📦 S3 / PostgreSQL Snapshots")]
-    U1 & U2 -.->|"Ephemeral Cursors<br/>(Never Saved to Disk!)"| CS
+        CS -->|"Async Batch Flush (Every 5s)"| OPLOG[("📜 Append-Only Op Log<br/>(Cassandra / Kafka)")]
+        CS -->|"Periodic Compacted Snapshot"| S3[("📦 S3 / PostgreSQL Snapshots")]
+        U1 & U2 -.->|"Ephemeral Cursors<br/>(Never Saved to Disk!)"| CS
+    end
+    style CANVAS fill:#ffffff,stroke:#cbd5e1,stroke-width:1px
 ```
 
 ```mermaid
-%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff", "clusterBkg": "#f8fafc", "clusterBorder": "#94a3b8", "edgeLabelBackground": "#ffffff"}}}%%
 sequenceDiagram
     autonumber
     participant A as 👤 User A (Offline briefly!)
     participant CS as Collab Server #7 (Doc #42)
     participant B as 👤 User B (Online)
-
-    Note over A,B: Both start with "CAT" (IDs: C@1, A@2, T@3)
-    B->>CS: Insert "S" after T@3 → ID: S@4
-    CS-->>B: Broadcast "CATS"
-    Note over A: User A offline: Inserts "H" before C@1 → ID: H@0.5
-    A->>CS: Reconnects! Syncs op: Insert(H@0.5)
-    CS->>B: Broadcast Insert(H@0.5)
-    CS->>A: Send missed op: Insert(S@4)
-    Note over A,B: Both mathematically converge to "HCATS" — Zero conflict! ✅
+    rect rgb(255, 255, 255)
+        Note over A,B: Both start with "CAT" (IDs: C@1, A@2, T@3)
+        B->>CS: Insert "S" after T@3 → ID: S@4
+        CS-->>B: Broadcast "CATS"
+        Note over A: User A offline: Inserts "H" before C@1 → ID: H@0.5
+        A->>CS: Reconnects! Syncs op: Insert(H@0.5)
+        CS->>B: Broadcast Insert(H@0.5)
+        CS->>A: Send missed op: Insert(S@4)
+        Note over A,B: Both mathematically converge to "HCATS" — Zero conflict! ✅
+    end
 ```
 
 ## 5. Deep-Dive Engineering Mechanics
@@ -470,23 +497,27 @@ sequenceDiagram
 ## 3. End-to-End Serving, Fraud Dedup, & Streaming Aggregation Architecture
 
 ```mermaid
-%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff", "clusterBkg": "#f8fafc", "clusterBorder": "#94a3b8", "edgeLabelBackground": "#ffffff"}}}%%
 flowchart LR
-    subgraph SERVE["⚡ 1. Sub-50ms Ad Serving & Auction"]
-        U["📱 User Loads App"] --> ADS["🎯 Ad Server"]
-        ADS -->|"1. Filter Eligible Ads"| IDX["📖 In-Memory Inverted<br/>Targeting Index"]
-        ADS -->|"2. Score eCPM = Bid × pCTR"| ML["🧠 Fast pCTR Model"]
-        ADS -->|"3. Return Winner +<br/>HMAC Signed impression_id"| U
-    end
+    subgraph CANVAS[" "]
+        direction LR
+        subgraph SERVE["⚡ 1. Sub-50ms Ad Serving & Auction"]
+            U["📱 User Loads App"] --> ADS["🎯 Ad Server"]
+            ADS -->|"1. Filter Eligible Ads"| IDX["📖 In-Memory Inverted<br/>Targeting Index"]
+            ADS -->|"2. Score eCPM = Bid × pCTR"| ML["🧠 Fast pCTR Model"]
+            ADS -->|"3. Return Winner +<br/>HMAC Signed impression_id"| U
+        end
 
-    subgraph AGG["📊 2. Fraud-Free Click Aggregation & Billing"]
-        U -->|"Clicks Signed Ad URL"| TRK["🛡️ Click Tracker<br/>(Verify HMAC → 302 Redirect)"]
-        TRK -->|"Emit Raw Click"| K["📼 Kafka: ad-clicks<br/>(Key = ad_id)"]
-        K --> FLINK["⚡ Apache Flink<br/>1. Sliding-Window Fraud Dedup<br/>2. 1-Min Tumbling Aggregation<br/>3. Watermarks for Late Events"]
-        FLINK --> CH[("📊 ClickHouse / Pinot<br/>(Live Dashboards)")]
-        FLINK --> BUD[("🔥 Redis Budget Pacing<br/>& Billing Ledger")]
-        BUD -.->|"Budget Hit 0 → Pause Ad!"| IDX
+        subgraph AGG["📊 2. Fraud-Free Click Aggregation & Billing"]
+            U -->|"Clicks Signed Ad URL"| TRK["🛡️ Click Tracker<br/>(Verify HMAC → 302 Redirect)"]
+            TRK -->|"Emit Raw Click"| K["📼 Kafka: ad-clicks<br/>(Key = ad_id)"]
+            K --> FLINK["⚡ Apache Flink<br/>1. Sliding-Window Fraud Dedup<br/>2. 1-Min Tumbling Aggregation<br/>3. Watermarks for Late Events"]
+            FLINK --> CH[("📊 ClickHouse / Pinot<br/>(Live Dashboards)")]
+            FLINK --> BUD[("🔥 Redis Budget Pacing<br/>& Billing Ledger")]
+            BUD -.->|"Budget Hit 0 → Pause Ad!"| IDX
+        end
     end
+    style CANVAS fill:#ffffff,stroke:#cbd5e1,stroke-width:1px
 ```
 
 ## 4. Deep-Dive Engineering Mechanics
@@ -539,16 +570,20 @@ A Redis `ZSET` combines a **Hash Map** (`user -> score`, $O(1)$) + a **Skip List
 ## 4. End-to-End Architecture (Including Beyond-10M Sharding!)
 
 ```mermaid
-%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff", "clusterBkg": "#f8fafc", "clusterBorder": "#94a3b8", "edgeLabelBackground": "#ffffff"}}}%%
 flowchart LR
-    EVT["🏏 Live Match / Game Events"] --> K["📼 Kafka: score-updates"]
-    K --> SC["⚡ Score Engine<br/>(Batch & Dedupe)"]
-    SC -->|"1. Durable Source of Truth"| DB[("🗄️ Cassandra / PostgreSQL<br/>(user_id, contest_id, score)")]
-    SC -->|"2. Fast Rank Update"| REDIS[("🏆 Redis ZSET Primary<br/>(Replicated to Read Replicas)")]
+    subgraph CANVAS[" "]
+        direction LR
+        EVT["🏏 Live Match / Game Events"] --> K["📼 Kafka: score-updates"]
+        K --> SC["⚡ Score Engine<br/>(Batch & Dedupe)"]
+        SC -->|"1. Durable Source of Truth"| DB[("🗄️ Cassandra / PostgreSQL<br/>(user_id, contest_id, score)")]
+        SC -->|"2. Fast Rank Update"| REDIS[("🏆 Redis ZSET Primary<br/>(Replicated to Read Replicas)")]
 
-    FANS["📱 2M Refreshing Fans"] --> CDN["🌍 Edge / L1 Cache<br/>(Caches Top 100 for 2s!)"]
-    CDN -->|"Personal Rank Only"| API["📊 Leaderboard API"] -->|"Reads"| RREP[("🔥 Redis Read Replicas")]
-    REDIS -.->|"Async Sync"| RREP
+        FANS["📱 2M Refreshing Fans"] --> CDN["🌍 Edge / L1 Cache<br/>(Caches Top 100 for 2s!)"]
+        CDN -->|"Personal Rank Only"| API["📊 Leaderboard API"] -->|"Reads"| RREP[("🔥 Redis Read Replicas")]
+        REDIS -.->|"Async Sync"| RREP
+    end
+    style CANVAS fill:#ffffff,stroke:#cbd5e1,stroke-width:1px
 ```
 
 ## 5. Deep-Dive Engineering Mechanics
@@ -596,21 +631,25 @@ flowchart LR
 ## 3. End-to-End Polite & Deduplicated Crawler Architecture
 
 ```mermaid
-%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff", "clusterBkg": "#f8fafc", "clusterBorder": "#94a3b8", "edgeLabelBackground": "#ffffff"}}}%%
 flowchart LR
-    SEED["🌱 Seed URLs"] --> FRONT
+    subgraph CANVAS[" "]
+        direction LR
+        SEED["🌱 Seed URLs"] --> FRONT
 
-    subgraph FRONT["🚦 URL Frontier (Priority + Politeness Engine)"]
-        PRIO["1. Priority Queues<br/>(High PageRank / News First)"] --> MAP["2. Host Router<br/>(1 FIFO Queue per Domain)"]
-        MAP --> HEAP["3. Politeness Min-Heap<br/>(Min 1–5s Delay per Host!)"]
+        subgraph FRONT["🚦 URL Frontier (Priority + Politeness Engine)"]
+            PRIO["1. Priority Queues<br/>(High PageRank / News First)"] --> MAP["2. Host Router<br/>(1 FIFO Queue per Domain)"]
+            MAP --> HEAP["3. Politeness Min-Heap<br/>(Min 1–5s Delay per Host!)"]
+        end
+
+        HEAP --> FETCH["🕷️ Distributed HTML Fetchers<br/>(Local DNS Cache + robots.txt Cache)"]
+        FETCH -->|"Raw HTML"| SIM{"🔍 SimHash Content<br/>Dedup Check"}
+        SIM -->|"Unique!"| S3[("📦 S3 Content Store")]
+        SIM --> PARSE["✂️ HTML Link Extractor +<br/>URL Normalizer + Trap Filter"]
+        PARSE --> BLOOM{"🛡️ URL Seen Filter<br/>(Bloom Filter + RocksDB)"}
+        BLOOM -->|"Brand-New URL!"| FRONT
     end
-
-    HEAP --> FETCH["🕷️ Distributed HTML Fetchers<br/>(Local DNS Cache + robots.txt Cache)"]
-    FETCH -->|"Raw HTML"| SIM{"🔍 SimHash Content<br/>Dedup Check"}
-    SIM -->|"Unique!"| S3[("📦 S3 Content Store")]
-    SIM --> PARSE["✂️ HTML Link Extractor +<br/>URL Normalizer + Trap Filter"]
-    PARSE --> BLOOM{"🛡️ URL Seen Filter<br/>(Bloom Filter + RocksDB)"}
-    BLOOM -->|"Brand-New URL!"| FRONT
+    style CANVAS fill:#ffffff,stroke:#cbd5e1,stroke-width:1px
 ```
 
 ## 4. Deep-Dive Engineering Mechanics
@@ -656,17 +695,21 @@ flowchart LR
 ## 3. End-to-End Observability & Alerting Architecture
 
 ```mermaid
-%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff", "clusterBkg": "#f8fafc", "clusterBorder": "#94a3b8", "edgeLabelBackground": "#ffffff"}}}%%
 flowchart LR
-    HOSTS["🖥️ 50,000 Servers / Pods<br/>(OpenTelemetry Agent)"] -->|"Batch & Compress<br/>(Push / Pull)"| COL["📥 Ingestion Collectors<br/>(Stateless Auto-Scaled)"]
-    COL --> K["📼 Kafka: metrics-raw<br/>(Decouples Write Spikes!)"]
+    subgraph CANVAS[" "]
+        direction LR
+        HOSTS["🖥️ 50,000 Servers / Pods<br/>(OpenTelemetry Agent)"] -->|"Batch & Compress<br/>(Push / Pull)"| COL["📥 Ingestion Collectors<br/>(Stateless Auto-Scaled)"]
+        COL --> K["📼 Kafka: metrics-raw<br/>(Decouples Write Spikes!)"]
 
-    K --> TSDB[("📈 Time-Series DB (TSDB)<br/>(LSM + Gorilla Compression)<br/>Sharded by metric_name + tags")]
-    K --> ALERT["🚨 Streaming Alert Evaluator<br/>(Sliding Windows + Hysteresis)"]
+        K --> TSDB[("📈 Time-Series DB (TSDB)<br/>(LSM + Gorilla Compression)<br/>Sharded by metric_name + tags")]
+        K --> ALERT["🚨 Streaming Alert Evaluator<br/>(Sliding Windows + Hysteresis)"]
 
-    TSDB -->|"Async Rollups<br/>(10s → 1m → 1h)"| COLD[("📦 S3 Cold Tier<br/>(1-Year History)")]
-    DASH["📊 Grafana Dashboards"] -->|"Query Engine + Cache"| TSDB & COLD
-    ALERT -->|"Dedupe & Group"| PD["📟 PagerDuty / Slack"]
+        TSDB -->|"Async Rollups<br/>(10s → 1m → 1h)"| COLD[("📦 S3 Cold Tier<br/>(1-Year History)")]
+        DASH["📊 Grafana Dashboards"] -->|"Query Engine + Cache"| TSDB & COLD
+        ALERT -->|"Dedupe & Group"| PD["📟 PagerDuty / Slack"]
+    end
+    style CANVAS fill:#ffffff,stroke:#cbd5e1,stroke-width:1px
 ```
 
 ## 4. Deep-Dive Engineering Mechanics

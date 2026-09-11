@@ -16,15 +16,19 @@ Mr. Krabs quickly notices that not all information has the same shape:
 ### 🔧 Tech Review: `SQL (Relational)` vs. `NoSQL (Non-Relational)`
 
 ```mermaid
-%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff", "clusterBkg": "#f8fafc", "clusterBorder": "#94a3b8", "edgeLabelBackground": "#ffffff"}}}%%
 flowchart LR
-    DATA["📦 What Kind of Data?"] --> CHOICE{"Strict Rules &<br/>Complex Links?"}
-    CHOICE -->|"YES! Money, Orders,<br/>Inventory, Bookings"| SQL["📒 SQL (Relational DB)<br/>PostgreSQL • MySQL<br/>Fixed Tables + Rows + Joins"]
-    CHOICE -->|"NO! Flexible Shapes,<br/>Huge Raw Scale"| NOSQL["🗂️ NoSQL Family"]
-    NOSQL --> DOC["📄 Document (MongoDB)<br/>Flexible JSON objects"]
-    NOSQL --> KV["🔑 Key-Value (Redis / DynamoDB)<br/>Ultra-fast locker lookup"]
-    NOSQL --> COL["📊 Wide-Column (Cassandra)<br/>Massive write-heavy logs"]
-    NOSQL --> GR["🕸️ Graph (Neo4j)<br/>Social friends & fraud rings"]
+    subgraph CANVAS[" "]
+        direction LR
+        DATA["📦 What Kind of Data?"] --> CHOICE{"Strict Rules &<br/>Complex Links?"}
+        CHOICE -->|"YES! Money, Orders,<br/>Inventory, Bookings"| SQL["📒 SQL (Relational DB)<br/>PostgreSQL • MySQL<br/>Fixed Tables + Rows + Joins"]
+        CHOICE -->|"NO! Flexible Shapes,<br/>Huge Raw Scale"| NOSQL["🗂️ NoSQL Family"]
+        NOSQL --> DOC["📄 Document (MongoDB)<br/>Flexible JSON objects"]
+        NOSQL --> KV["🔑 Key-Value (Redis / DynamoDB)<br/>Ultra-fast locker lookup"]
+        NOSQL --> COL["📊 Wide-Column (Cassandra)<br/>Massive write-heavy logs"]
+        NOSQL --> GR["🕸️ Graph (Neo4j)<br/>Social friends & fraud rings"]
+    end
+    style CANVAS fill:#ffffff,stroke:#cbd5e1,stroke-width:1px
 ```
 
 | Dimension | 📒 **`SQL`** (Mr. Krabs' Ruled Ledger) | 🗂️ **`NoSQL`** (Flexible Folders & Lockers) |
@@ -81,12 +85,16 @@ Instead of checking 1,000,000 pages, Squidward jumps directly to Bubble Bass's r
 ### 🔧 Tech Review: `Database Indexing (B-Trees)`
 
 ```mermaid
-%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff", "clusterBkg": "#f8fafc", "clusterBorder": "#94a3b8", "edgeLabelBackground": "#ffffff"}}}%%
 flowchart TD
-    ROOT["🌳 B-Tree Root Node<br/>[ 500,000 ]"] -->|"≤ 500,000"| L1["📁 1 – 500,000"]
-    ROOT -->|"> 500,000"| R1["📁 500,001 – 1,000,000<br/>[ 750,000 | 850,000 ]"]
-    R1 -->|"750k – 850k"| LEAF["📄 Leaf Node (Sorted Keys + Disk Pointers)<br/>... → #847,291 (Page 992) → ..."]
-    LEAF -->|"Direct Jump!"| ROW["✅ Exact Order Row on Disk (3 Hops!)"]
+    subgraph CANVAS[" "]
+        direction TB
+        ROOT["🌳 B-Tree Root Node<br/>[ 500,000 ]"] -->|"≤ 500,000"| L1["📁 1 – 500,000"]
+        ROOT -->|"> 500,000"| R1["📁 500,001 – 1,000,000<br/>[ 750,000 | 850,000 ]"]
+        R1 -->|"750k – 850k"| LEAF["📄 Leaf Node (Sorted Keys + Disk Pointers)<br/>... → #847,291 (Page 992) → ..."]
+        LEAF -->|"Direct Jump!"| ROW["✅ Exact Order Row on Disk (3 Hops!)"]
+    end
+    style CANVAS fill:#ffffff,stroke:#cbd5e1,stroke-width:1px
 ```
 
 | Operation | ❌ Without Index (Full Table Scan) | ✅ With B-Tree Index |
@@ -150,30 +158,31 @@ Instead of making everyone wait behind slow padlocks, stamp every row with a **V
 ### 🔧 Tech Review: `Pessimistic Locking` vs. `Optimistic Locking`
 
 ```mermaid
-%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff", "clusterBkg": "#f8fafc", "clusterBorder": "#94a3b8", "edgeLabelBackground": "#ffffff"}}}%%
 sequenceDiagram
     participant SB as 🧽 Cook 1 (Pearl)
     participant DB as 📒 Pantry DB (stock=1, v=7)
     participant JIM as 👨‍🍳 Cook 2 (Bubble Bass)
+    rect rgb(255, 255, 255)
+        rect rgb(255, 240, 240)
+            Note over SB,JIM: 🔒 Pessimistic Locking (SELECT ... FOR UPDATE)
+            SB->>DB: BEGIN; SELECT stock WHERE id=1 FOR UPDATE;
+            Note over DB: Row LOCKED exclusively for Cook 1! 🔒
+            JIM->>DB: SELECT stock WHERE id=1 FOR UPDATE;
+            Note over JIM: ⏳ BLOCKED waiting for Cook 1...
+            SB->>DB: UPDATE stock=0; COMMIT; 🔓
+            DB-->>JIM: Lock acquired! Reads stock=0 → ❌ Sold Out!
+        end
 
-    rect rgb(255, 240, 240)
-        Note over SB,JIM: 🔒 Pessimistic Locking (SELECT ... FOR UPDATE)
-        SB->>DB: BEGIN; SELECT stock WHERE id=1 FOR UPDATE;
-        Note over DB: Row LOCKED exclusively for Cook 1! 🔒
-        JIM->>DB: SELECT stock WHERE id=1 FOR UPDATE;
-        Note over JIM: ⏳ BLOCKED waiting for Cook 1...
-        SB->>DB: UPDATE stock=0; COMMIT; 🔓
-        DB-->>JIM: Lock acquired! Reads stock=0 → ❌ Sold Out!
-    end
-
-    rect rgb(235, 250, 240)
-        Note over SB,JIM: 🏷️ Optimistic Locking (Version Check — Zero Blocking!)
-        SB->>DB: Read (stock=1, version=7)
-        JIM->>DB: Read (stock=1, version=7)
-        SB->>DB: UPDATE stock=0, version=8 WHERE id=1 AND version=7
-        DB-->>SB: ✅ 1 row updated! Pearl wins!
-        JIM->>DB: UPDATE stock=0, version=8 WHERE id=1 AND version=7
-        DB-->>JIM: ❌ 0 rows updated! Conflict detected → Retry / Sold Out!
+        rect rgb(235, 250, 240)
+            Note over SB,JIM: 🏷️ Optimistic Locking (Version Check — Zero Blocking!)
+            SB->>DB: Read (stock=1, version=7)
+            JIM->>DB: Read (stock=1, version=7)
+            SB->>DB: UPDATE stock=0, version=8 WHERE id=1 AND version=7
+            DB-->>SB: ✅ 1 row updated! Pearl wins!
+            JIM->>DB: UPDATE stock=0, version=8 WHERE id=1 AND version=7
+            DB-->>JIM: ❌ 0 rows updated! Conflict detected → Retry / Sold Out!
+        end
     end
 ```
 
@@ -202,12 +211,16 @@ How Mr. Krabs prevents and cures the standoff:
 ### 🔧 Tech Review: `Deadlocks`
 
 ```mermaid
-%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff", "clusterBkg": "#f8fafc", "clusterBorder": "#94a3b8", "edgeLabelBackground": "#ffffff"}}}%%
 flowchart LR
-    T1["🧽 Transaction 1 (SpongeBob)"] -->|"Holds Lock 🔒"| R1["🍞 Row A: Buns"]
-    T2["👨‍🍳 Transaction 2 (Jim)"] -->|"Holds Lock 🔒"| R2["🥒 Row B: Pickles"]
-    T1 -.->|"Waiting forever for..."| R2
-    T2 -.->|"Waiting forever for..."| R1
+    subgraph CANVAS[" "]
+        direction LR
+        T1["🧽 Transaction 1 (SpongeBob)"] -->|"Holds Lock 🔒"| R1["🍞 Row A: Buns"]
+        T2["👨‍🍳 Transaction 2 (Jim)"] -->|"Holds Lock 🔒"| R2["🥒 Row B: Pickles"]
+        T1 -.->|"Waiting forever for..."| R2
+        T2 -.->|"Waiting forever for..."| R1
+    end
+    style CANVAS fill:#ffffff,stroke:#cbd5e1,stroke-width:1px
 ```
 
 ---
@@ -215,15 +228,19 @@ flowchart LR
 ## 🗺️ Summary: The Complete Pantry Architecture
 
 ```mermaid
-%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff", "clusterBkg": "#f8fafc", "clusterBorder": "#94a3b8", "edgeLabelBackground": "#ffffff"}}}%%
 flowchart LR
-    APPS["🧽 Stateless App Servers"] --> DB
+    subgraph CANVAS[" "]
+        direction LR
+        APPS["🧽 Stateless App Servers"] --> DB
 
-    subgraph DB["📒 Relational Pantry DB (ACID Compliant)"]
-        IDX["🌳 B-Tree Indexes<br/>(O(log N) Instant Lookups)"]
-        ISO["🔒 Isolation Levels +<br/>Pessimistic / Optimistic Locks"]
-        WAL["🖋️ Write-Ahead Log (Disk)<br/>(Durability Guarantee)"]
+        subgraph DB["📒 Relational Pantry DB (ACID Compliant)"]
+            IDX["🌳 B-Tree Indexes<br/>(O(log N) Instant Lookups)"]
+            ISO["🔒 Isolation Levels +<br/>Pessimistic / Optimistic Locks"]
+            WAL["🖋️ Write-Ahead Log (Disk)<br/>(Durability Guarantee)"]
+        end
     end
+    style CANVAS fill:#ffffff,stroke:#cbd5e1,stroke-width:1px
 ```
 
 ### 🌍 Real-World Examples

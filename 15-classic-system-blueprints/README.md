@@ -11,13 +11,17 @@
 **Core Challenge:** 10 million fans arrive at 12:00:00 PM for 50,000 Coldplay/Tatkal seats — **zero double-booking allowed!**
 
 ```mermaid
-%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff", "clusterBkg": "#f8fafc", "clusterBorder": "#94a3b8", "edgeLabelBackground": "#ffffff"}}}%%
 flowchart LR
-    FANS["🐟 10M Fans"] --> VWR["⏳ Virtual Waiting Room<br/>(Cloudflare/Redis Queue)<br/>Admits 5,000/sec smoothly!"]
-    VWR --> API["🎟️ Booking Service"]
-    API -->|"1. Lock Seat (10m TTL)"| REDIS[("🔐 Redis Distributed Lock<br/>seat:A12 → user_42 (EX 600)")]
-    API -->|"2. Charge"| PAY["🏦 Razorpay / UPI"]
-    API -->|"3. Final ACID Commit"| DB[("📒 SQL DB<br/>UNIQUE(show_id, seat_id)")]
+    subgraph CANVAS[" "]
+        direction LR
+        FANS["🐟 10M Fans"] --> VWR["⏳ Virtual Waiting Room<br/>(Cloudflare/Redis Queue)<br/>Admits 5,000/sec smoothly!"]
+        VWR --> API["🎟️ Booking Service"]
+        API -->|"1. Lock Seat (10m TTL)"| REDIS[("🔐 Redis Distributed Lock<br/>seat:A12 → user_42 (EX 600)")]
+        API -->|"2. Charge"| PAY["🏦 Razorpay / UPI"]
+        API -->|"3. Final ACID Commit"| DB[("📒 SQL DB<br/>UNIQUE(show_id, seat_id)")]
+    end
+    style CANVAS fill:#ffffff,stroke:#cbd5e1,stroke-width:1px
 ```
 
 - **Key Patterns:**
@@ -32,13 +36,17 @@ flowchart LR
 **Core Challenge:** Millions of drivers/riders send GPS updates every 3 seconds; match the nearest driver/dark-store in `<100 ms`!
 
 ```mermaid
-%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff", "clusterBkg": "#f8fafc", "clusterBorder": "#94a3b8", "edgeLabelBackground": "#ffffff"}}}%%
 flowchart LR
-    DRV["🚗 1M Drivers<br/>(GPS every 3s)"] -->|"WebSocket / UDP"| LOC["📍 Location Service"]
-    LOC --> GEO[("🗺️ Geospatial Index<br/>(Redis Geo / H3 Hexagons / QuadTree)<br/>In-Memory!")]
-    RIDER["📱 Rider Requests Cab"] --> MATCH["⚡ Dispatch / Matching Service"]
-    MATCH -->|"Query Neighbor Hexagons"| GEO
-    MATCH -->|"Lock 1 Driver (15s TTL)"| OFFER["📲 Push Offer to Nearest Driver"]
+    subgraph CANVAS[" "]
+        direction LR
+        DRV["🚗 1M Drivers<br/>(GPS every 3s)"] -->|"WebSocket / UDP"| LOC["📍 Location Service"]
+        LOC --> GEO[("🗺️ Geospatial Index<br/>(Redis Geo / H3 Hexagons / QuadTree)<br/>In-Memory!")]
+        RIDER["📱 Rider Requests Cab"] --> MATCH["⚡ Dispatch / Matching Service"]
+        MATCH -->|"Query Neighbor Hexagons"| GEO
+        MATCH -->|"Lock 1 Driver (15s TTL)"| OFFER["📲 Push Offer to Nearest Driver"]
+    end
+    style CANVAS fill:#ffffff,stroke:#cbd5e1,stroke-width:1px
 ```
 
 - **Key Patterns:**
@@ -53,18 +61,22 @@ flowchart LR
 **Core Challenge:** Answer questions accurately across 1,000,000 private multi-tenant PDFs with zero permission leaks and instant streaming!
 
 ```mermaid
-%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff", "clusterBkg": "#f8fafc", "clusterBorder": "#94a3b8", "edgeLabelBackground": "#ffffff"}}}%%
 flowchart LR
-    subgraph ING["📥 Async Ingestion"]
-        S3["📦 S3 Docs"] --> K["📼 Kafka"] --> CH["✂️ Contextual Chunking +<br/>ACL Metadata"] --> ES["📖 BM25"] & VDB["🗺️ HNSW Vector DB<br/>(int8 Quantized)"]
-    end
+    subgraph CANVAS[" "]
+        direction LR
+        subgraph ING["📥 Async Ingestion"]
+            S3["📦 S3 Docs"] --> K["📼 Kafka"] --> CH["✂️ Contextual Chunking +<br/>ACL Metadata"] --> ES["📖 BM25"] & VDB["🗺️ HNSW Vector DB<br/>(int8 Quantized)"]
+        end
 
-    subgraph LIVE["⚡ Live Query + Memory"]
-        U["🐟 User"] --> ACL["🔐 Pre-Filter ACL<br/>(tenant_id + role)"]
-        ACL --> ES & VDB --> RRF["🔀 Hybrid RRF (Top 50)"] --> RR["⚖️ Reranker (Top 5)"]
-        RR --> MEM["🧠 Agent Memory<br/>(Short-term Redis +<br/>Long-term Profile DB)"] --> LLM["🤖 LLM + Guardrails"]
-        LLM -->|"SSE Token Stream"| U
+        subgraph LIVE["⚡ Live Query + Memory"]
+            U["🐟 User"] --> ACL["🔐 Pre-Filter ACL<br/>(tenant_id + role)"]
+            ACL --> ES & VDB --> RRF["🔀 Hybrid RRF (Top 50)"] --> RR["⚖️ Reranker (Top 5)"]
+            RR --> MEM["🧠 Agent Memory<br/>(Short-term Redis +<br/>Long-term Profile DB)"] --> LLM["🤖 LLM + Guardrails"]
+            LLM -->|"SSE Token Stream"| U
+        end
     end
+    style CANVAS fill:#ffffff,stroke:#cbd5e1,stroke-width:1px
 ```
 
 - **Key Patterns:** **Contextual Chunking** + **Mandatory ACL Metadata Pre-Filtering** + **Hybrid Search (BM25 + HNSW)** + **Cross-Encoder Reranking** + **SSE Streaming** + **Input/Output Guardrails & Automated Faithfulness Evals**.

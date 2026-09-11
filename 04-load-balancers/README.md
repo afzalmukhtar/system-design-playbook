@@ -16,16 +16,20 @@ Mr. Krabs solves two problems by stationing **Squidward** right at the main fron
 ### 🔧 Tech Review: `Reverse Proxy` vs. `Load Balancer`
 
 ```mermaid
-%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff", "clusterBkg": "#f8fafc", "clusterBorder": "#94a3b8", "edgeLabelBackground": "#ffffff"}}}%%
 flowchart LR
-    USERS["🐟 10,000 Anchovies<br/>Only know ONE address:<br/>krustykrab.bb"] --> LB["🐙 Squidward<br/>(Reverse Proxy &<br/>Load Balancer)"]
+    subgraph CANVAS[" "]
+        direction LR
+        USERS["🐟 10,000 Anchovies<br/>Only know ONE address:<br/>krustykrab.bb"] --> LB["🐙 Squidward<br/>(Reverse Proxy &<br/>Load Balancer)"]
 
-    subgraph PRIV["🔒 Private Kitchen (Hidden Internal IPs)"]
-        LB --> S1["🧽 Cook 1 (10.0.1.1)"]
-        LB --> S2["👨‍🍳 Cook 2 (10.0.1.2)"]
-        LB --> S3["🐿️ Cook 3 (10.0.1.3)"]
-        LB --> S4["⭐ Cook 4 (10.0.1.4)"]
+        subgraph PRIV["🔒 Private Kitchen (Hidden Internal IPs)"]
+            LB --> S1["🧽 Cook 1 (10.0.1.1)"]
+            LB --> S2["👨‍🍳 Cook 2 (10.0.1.2)"]
+            LB --> S3["🐿️ Cook 3 (10.0.1.3)"]
+            LB --> S4["⭐ Cook 4 (10.0.1.4)"]
+        end
     end
+    style CANVAS fill:#ffffff,stroke:#cbd5e1,stroke-width:1px
 ```
 
 | 💻 Official Term | 🐙 Krusty Krab Role | 🧠 Exact Difference |
@@ -50,13 +54,17 @@ Squidward soon realizes he has two ways to sort incoming fish at the door:
 ### 🔧 Tech Review: `L4 (Transport)` vs. `L7 (Application)` Load Balancers
 
 ```mermaid
-%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff", "clusterBkg": "#f8fafc", "clusterBorder": "#94a3b8", "edgeLabelBackground": "#ffffff"}}}%%
 flowchart LR
-    REQ["📨 Request:<br/>GET /milkshakes<br/>Cookie: VIP"] --> CHOICE{"🐙 Which Mode?"}
-    CHOICE -->|"⚡ L4 Mode<br/>Reads IP + Port ONLY"| L4["Blind fast forward<br/>to any server pool"]
-    CHOICE -->|"🧠 L7 Mode<br/>Reads URL, Headers, Cookies"| L7{"Inspects /milkshakes"}
-    L7 -->|"/patties"| P["🍔 Grill Pool"]
-    L7 -->|"/milkshakes"| M["🥤 Shake Pool"]
+    subgraph CANVAS[" "]
+        direction LR
+        REQ["📨 Request:<br/>GET /milkshakes<br/>Cookie: VIP"] --> CHOICE{"🐙 Which Mode?"}
+        CHOICE -->|"⚡ L4 Mode<br/>Reads IP + Port ONLY"| L4["Blind fast forward<br/>to any server pool"]
+        CHOICE -->|"🧠 L7 Mode<br/>Reads URL, Headers, Cookies"| L7{"Inspects /milkshakes"}
+        L7 -->|"/patties"| P["🍔 Grill Pool"]
+        L7 -->|"/milkshakes"| M["🥤 Shake Pool"]
+    end
+    style CANVAS fill:#ffffff,stroke:#cbd5e1,stroke-width:1px
 ```
 
 | Feature | ⚡ **`L4 Load Balancer`** (Network/Transport) | 🧠 **`L7 Load Balancer`** (Application) |
@@ -102,20 +110,21 @@ Squidward immediately crosses Patrick off his clipboard and sends **0% traffic**
 ### 🔧 Tech Review: `Health Checks`
 
 ```mermaid
-%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff", "clusterBkg": "#f8fafc", "clusterBorder": "#94a3b8", "edgeLabelBackground": "#ffffff"}}}%%
 sequenceDiagram
     participant LB as 🐙 Load Balancer (Squidward)
     participant SB as 🧽 Server 1 (Healthy)
     participant PAT as ⭐ Server 2 (Crashed!)
+    rect rgb(255, 255, 255)
+        loop Every 5 Seconds
+            LB->>SB: GET /health ("Still alive?!")
+            SB-->>LB: 200 OK ("Aye aye!") ✅
+            LB->>PAT: GET /health ("Still alive?!")
+            PAT--xLB: ❌ Timeout (3 failures in a row!)
+        end
 
-    loop Every 5 Seconds
-        LB->>SB: GET /health ("Still alive?!")
-        SB-->>LB: 200 OK ("Aye aye!") ✅
-        LB->>PAT: GET /health ("Still alive?!")
-        PAT--xLB: ❌ Timeout (3 failures in a row!)
+        Note over LB: Marks Server 2 UNHEALTHY!<br/>Stops routing all user traffic to Patrick immediately!
     end
-
-    Note over LB: Marks Server 2 UNHEALTHY!<br/>Stops routing all user traffic to Patrick immediately!
 ```
 
 ---
@@ -157,19 +166,23 @@ What if by pure bad luck, SpongeBob lands at `10°`, Jim at `20°`, and Sandy at
 ### 🔧 Tech Review: `Consistent Hashing` & `Virtual Nodes`
 
 ```mermaid
-%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff", "clusterBkg": "#f8fafc", "clusterBorder": "#94a3b8", "edgeLabelBackground": "#ffffff"}}}%%
 flowchart LR
-    subgraph MOD["❌ Naive Modulo Hashing (hash % N)"]
-        M1["Add 1 server (4 → 5)<br/>~80% of keys REMAPPED!<br/>💥 Massive cache miss storm!"]
-    end
+    subgraph CANVAS[" "]
+        direction LR
+        subgraph MOD["❌ Naive Modulo Hashing (hash % N)"]
+            M1["Add 1 server (4 → 5)<br/>~80% of keys REMAPPED!<br/>💥 Massive cache miss storm!"]
+        end
 
-    subgraph RING["✅ Consistent Hashing Ring (0° → 360°) + Virtual Nodes"]
-        N1["🧽 S1 (v1) @ 30°"] -->|"Clockwise"| N2["👨‍🍳 S2 (v1) @ 120°"]
-        N2 -->|"Clockwise"| N3["⭐ NEW S4 @ 180°<br/>(Only steals 120°–180°!)"]
-        N3 -->|"Clockwise"| N4["🐿️ S3 (v1) @ 240°"]
-        N4 -->|"Clockwise"| N5["🧽 S1 (v2) @ 310°"]
-        N5 -->|"Wraps to 0°"| N1
+        subgraph RING["✅ Consistent Hashing Ring (0° → 360°) + Virtual Nodes"]
+            N1["🧽 S1 (v1) @ 30°"] -->|"Clockwise"| N2["👨‍🍳 S2 (v1) @ 120°"]
+            N2 -->|"Clockwise"| N3["⭐ NEW S4 @ 180°<br/>(Only steals 120°–180°!)"]
+            N3 -->|"Clockwise"| N4["🐿️ S3 (v1) @ 240°"]
+            N4 -->|"Clockwise"| N5["🧽 S1 (v2) @ 310°"]
+            N5 -->|"Wraps to 0°"| N1
+        end
     end
+    style CANVAS fill:#ffffff,stroke:#cbd5e1,stroke-width:1px
 ```
 
 | 🍔 Bikini Bottom Story | 💻 Engineering Term | 🧠 What It Means |
@@ -182,12 +195,16 @@ flowchart LR
 ## 🗺️ Summary: Squidward's Complete Traffic Control System
 
 ```mermaid
-%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff", "clusterBkg": "#f8fafc", "clusterBorder": "#94a3b8", "edgeLabelBackground": "#ffffff"}}}%%
 flowchart LR
-    U["🐟 Clients"] --> LB["🐙 L7 Load Balancer<br/>(Health Checks +<br/>Least Conn / Consistent Hash)"]
-    LB -->|"/patties ✅"| P1["🧽 Grill 1"] & P2["👨‍🍳 Grill 2"]
-    LB -->|"/shakes ✅"| SH["🐿️ Shake Station"]
-    LB -.->|"❌ Failed /health"| DEAD["⭐ Sleeping Patrick (Bypassed)"]
+    subgraph CANVAS[" "]
+        direction LR
+        U["🐟 Clients"] --> LB["🐙 L7 Load Balancer<br/>(Health Checks +<br/>Least Conn / Consistent Hash)"]
+        LB -->|"/patties ✅"| P1["🧽 Grill 1"] & P2["👨‍🍳 Grill 2"]
+        LB -->|"/shakes ✅"| SH["🐿️ Shake Station"]
+        LB -.->|"❌ Failed /health"| DEAD["⭐ Sleeping Patrick (Bypassed)"]
+    end
+    style CANVAS fill:#ffffff,stroke:#cbd5e1,stroke-width:1px
 ```
 
 ### 🌍 Real-World Examples

@@ -26,15 +26,19 @@ Why ship identical menu posters and promo videos 10,000 miles from Bikini Bottom
 ### 🔧 Tech Review: `CDN` & `Edge POPs`
 
 ```mermaid
-%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff", "clusterBkg": "#f8fafc", "clusterBorder": "#94a3b8", "edgeLabelBackground": "#ffffff"}}}%%
 flowchart LR
-    U1["🐟 Fish in Mumbai"] -->|"15 ms! ⚡"| POP1["🏪 Mumbai Edge POP<br/>(Local CDN Kiosk)"]
-    U2["🐟 Fish in London"] -->|"12 ms! ⚡"| POP2["🏪 London Edge POP<br/>(Local CDN Kiosk)"]
-    U3["🐟 Fish in Tokyo"] -->|"10 ms! ⚡"| POP3["🏪 Tokyo Edge POP<br/>(Local CDN Kiosk)"]
+    subgraph CANVAS[" "]
+        direction LR
+        U1["🐟 Fish in Mumbai"] -->|"15 ms! ⚡"| POP1["🏪 Mumbai Edge POP<br/>(Local CDN Kiosk)"]
+        U2["🐟 Fish in London"] -->|"12 ms! ⚡"| POP2["🏪 London Edge POP<br/>(Local CDN Kiosk)"]
+        U3["🐟 Fish in Tokyo"] -->|"10 ms! ⚡"| POP3["🏪 Tokyo Edge POP<br/>(Local CDN Kiosk)"]
 
-    POP1 -.->|"Cache MISS Only<br/>(Fetch once!)"| ORIG["🍔 Bikini Bottom Origin<br/>(Main Servers + Media Storage)"]
-    POP2 -.->|"Cache MISS Only"| ORIG
-    POP3 -.->|"Cache MISS Only"| ORIG
+        POP1 -.->|"Cache MISS Only<br/>(Fetch once!)"| ORIG["🍔 Bikini Bottom Origin<br/>(Main Servers + Media Storage)"]
+        POP2 -.->|"Cache MISS Only"| ORIG
+        POP3 -.->|"Cache MISS Only"| ORIG
+    end
+    style CANVAS fill:#ffffff,stroke:#cbd5e1,stroke-width:1px
 ```
 
 ---
@@ -63,14 +67,18 @@ All 300 kiosks simultaneously experience a **Cache Miss** and send 300 massive d
 ### 🔧 Tech Review: `Pull CDN`, `Push CDN`, & `Origin Shield`
 
 ```mermaid
-%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff", "clusterBkg": "#f8fafc", "clusterBorder": "#94a3b8", "edgeLabelBackground": "#ffffff"}}}%%
 flowchart LR
-    P1["🏪 Bengaluru POP"] --> SHIELD
-    P2["🏪 Mumbai POP"] --> SHIELD
-    P3["🏪 Delhi POP"] --> SHIELD
-    P4["🏪 Chennai POP"] --> SHIELD
+    subgraph CANVAS[" "]
+        direction LR
+        P1["🏪 Bengaluru POP"] --> SHIELD
+        P2["🏪 Mumbai POP"] --> SHIELD
+        P3["🏪 Delhi POP"] --> SHIELD
+        P4["🏪 Chennai POP"] --> SHIELD
 
-    SHIELD["🛡️ Origin Shield<br/>(Mid-Tier Consolidation Layer)<br/>Collapses 300 misses → 1 fetch!"] -->|"ONLY 1 Request! ✅"| ORIG["🍔 Bikini Bottom Origin"]
+        SHIELD["🛡️ Origin Shield<br/>(Mid-Tier Consolidation Layer)<br/>Collapses 300 misses → 1 fetch!"] -->|"ONLY 1 Request! ✅"| ORIG["🍔 Bikini Bottom Origin"]
+    end
+    style CANVAS fill:#ffffff,stroke:#cbd5e1,stroke-width:1px
 ```
 
 ---
@@ -93,16 +101,17 @@ Whenever a phone looks up `krustykrab.bb`, the Yellow Pages operator checks wher
 ### 🔧 Tech Review: `Geo-DNS` (Latency / Geo-Based Routing)
 
 ```mermaid
-%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff", "clusterBkg": "#f8fafc", "clusterBorder": "#94a3b8", "edgeLabelBackground": "#ffffff"}}}%%
 sequenceDiagram
     participant BLR as 🐟 Fish in Bengaluru
     participant NYC as 🐟 Fish in New York
     participant GDNS as 🧭 Geo-DNS (Route 53 / Cloudflare)
-
-    BLR->>GDNS: Where is krustykrab.bb?
-    GDNS-->>BLR: 🇮🇳 Nearest Healthy IP: Mumbai (13.234.10.5)
-    NYC->>GDNS: Where is krustykrab.bb?
-    GDNS-->>NYC: 🇺🇸 Nearest Healthy IP: US-East (34.117.59.81)
+    rect rgb(255, 255, 255)
+        BLR->>GDNS: Where is krustykrab.bb?
+        GDNS-->>BLR: 🇮🇳 Nearest Healthy IP: Mumbai (13.234.10.5)
+        NYC->>GDNS: Where is krustykrab.bb?
+        GDNS-->>NYC: 🇺🇸 Nearest Healthy IP: US-East (34.117.59.81)
+    end
 ```
 
 ---
@@ -126,19 +135,23 @@ Mr. Krabs has two multi-region survival blueprints to choose from:
 ### 🔧 Tech Review: `Active-Passive` vs. `Active-Active` Multi-Region
 
 ```mermaid
-%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff", "clusterBkg": "#f8fafc", "clusterBorder": "#94a3b8", "edgeLabelBackground": "#ffffff"}}}%%
 flowchart LR
-    subgraph AP["🛟 Active-Passive (Warm Standby)"]
-        G1["🧭 Geo-DNS"] -->|"100% Live Traffic"| R1["🍔 Region A (ACTIVE)"]
-        G1 -.->|"Failover Only 🚨"| R2["💤 Region B (PASSIVE Standby)"]
-        R1 -.->|"Async Replication"| R2
-    end
+    subgraph CANVAS[" "]
+        direction LR
+        subgraph AP["🛟 Active-Passive (Warm Standby)"]
+            G1["🧭 Geo-DNS"] -->|"100% Live Traffic"| R1["🍔 Region A (ACTIVE)"]
+            G1 -.->|"Failover Only 🚨"| R2["💤 Region B (PASSIVE Standby)"]
+            R1 -.->|"Async Replication"| R2
+        end
 
-    subgraph AA["⚡ Active-Active (Twin Live Regions)"]
-        G2["🧭 Geo-DNS"] -->|"US Traffic"| A1["🍔 Region A (ACTIVE)"]
-        G2 -->|"India Traffic"| A2["🍔 Region B (ACTIVE)"]
-        A1 <-->|"Bi-Directional Sync +<br/>Conflict Resolution"| A2
+        subgraph AA["⚡ Active-Active (Twin Live Regions)"]
+            G2["🧭 Geo-DNS"] -->|"US Traffic"| A1["🍔 Region A (ACTIVE)"]
+            G2 -->|"India Traffic"| A2["🍔 Region B (ACTIVE)"]
+            A1 <-->|"Bi-Directional Sync +<br/>Conflict Resolution"| A2
+        end
     end
+    style CANVAS fill:#ffffff,stroke:#cbd5e1,stroke-width:1px
 ```
 
 ---
@@ -146,14 +159,18 @@ flowchart LR
 ## 🗺️ Summary: The Complete Global Delivery Architecture
 
 ```mermaid
-%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff", "clusterBkg": "#f8fafc", "clusterBorder": "#94a3b8", "edgeLabelBackground": "#ffffff"}}}%%
 flowchart LR
-    U["🌍 Global Users"] -->|"1. Nearest IP"| GDNS["🧭 Geo-DNS"]
-    U -->|"2. Static Images /<br/>Videos / JS (15ms)"| CDN["🏪 CDN Edge POPs"]
-    CDN -.->|"Cache Miss"| SHIELD["🛡️ Origin Shield"] --> S3["📦 Media Origin"]
-    GDNS -->|"3. Live API Calls"| R1["🇮🇳 Mumbai Region<br/>(Active)"]
-    GDNS -->|"3. Live API Calls"| R2["🇺🇸 US-East Region<br/>(Active / Standby)"]
-    R1 <-->|"Cross-Region Sync"| R2
+    subgraph CANVAS[" "]
+        direction LR
+        U["🌍 Global Users"] -->|"1. Nearest IP"| GDNS["🧭 Geo-DNS"]
+        U -->|"2. Static Images /<br/>Videos / JS (15ms)"| CDN["🏪 CDN Edge POPs"]
+        CDN -.->|"Cache Miss"| SHIELD["🛡️ Origin Shield"] --> S3["📦 Media Origin"]
+        GDNS -->|"3. Live API Calls"| R1["🇮🇳 Mumbai Region<br/>(Active)"]
+        GDNS -->|"3. Live API Calls"| R2["🇺🇸 US-East Region<br/>(Active / Standby)"]
+        R1 <-->|"Cross-Region Sync"| R2
+    end
+    style CANVAS fill:#ffffff,stroke:#cbd5e1,stroke-width:1px
 ```
 
 ### 🌍 Real-World Examples

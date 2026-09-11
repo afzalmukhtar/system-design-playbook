@@ -21,19 +21,23 @@ Mr. Krabs scratches his claws and sees only two ways to cook faster:
 ### 🔧 Tech Review: `Vertical Scaling` vs. `Horizontal Scaling`
 
 ```mermaid
-%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff", "clusterBkg": "#f8fafc", "clusterBorder": "#94a3b8", "edgeLabelBackground": "#ffffff"}}}%%
 flowchart LR
-    subgraph VERT["⬆️ Vertical Scaling (Scale Up)<br/>One Giant Mega-Grill"]
-        V1["🧽 Small Server<br/>(4 CPU, 8 GB RAM)"] -->|"Upgrade Hardware"| V2["🦾 Monster Server<br/>(128 CPU, 512 GB RAM)<br/>⚠️ Hard ceiling + Single Point of Failure"]
-    end
+    subgraph CANVAS[" "]
+        direction LR
+        subgraph VERT["⬆️ Vertical Scaling (Scale Up)<br/>One Giant Mega-Grill"]
+            V1["🧽 Small Server<br/>(4 CPU, 8 GB RAM)"] -->|"Upgrade Hardware"| V2["🦾 Monster Server<br/>(128 CPU, 512 GB RAM)<br/>⚠️ Hard ceiling + Single Point of Failure"]
+        end
 
-    subgraph HORIZ["➡️ Horizontal Scaling (Scale Out)<br/>5 Fry Cooks Side-by-Side"]
-        H1["🧽 Server 1"]
-        H2["👨‍🍳 Server 2"]
-        H3["🐿️ Server 3"]
-        H4["⭐ Server 4"]
-        H5["🦞 Server 5"]
+        subgraph HORIZ["➡️ Horizontal Scaling (Scale Out)<br/>5 Fry Cooks Side-by-Side"]
+            H1["🧽 Server 1"]
+            H2["👨‍🍳 Server 2"]
+            H3["🐿️ Server 3"]
+            H4["⭐ Server 4"]
+            H5["🦞 Server 5"]
+        end
     end
+    style CANVAS fill:#ffffff,stroke:#cbd5e1,stroke-width:1px
 ```
 
 | Dimension | ⬆️ **`Vertical Scaling`** (Bigger Grill) | ➡️ **`Horizontal Scaling`** (More Fry Cooks) |
@@ -56,19 +60,20 @@ Five minutes later, Pearl asked to add a Kelp Shake—and this time **Jim** pick
 ### 🔧 Tech Review: `Stateful` vs. `Stateless` Servers
 
 ```mermaid
-%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff", "clusterBkg": "#f8fafc", "clusterBorder": "#94a3b8", "edgeLabelBackground": "#ffffff"}}}%%
 sequenceDiagram
     participant Pearl as 🐋 Client (Pearl)
     participant SB as 🧽 Server 1 (SpongeBob)
     participant Jim as 👨‍🍳 Server 2 (Jim)
-
-    Note over SB,Jim: ❌ STATEFUL SERVERS (Private Apron Pockets!)
-    Pearl->>SB: 1. Login + Add 2 Patties to Cart
-    Note over SB: Writes Pearl's session into<br/>Server 1's LOCAL RAM
-    SB-->>Pearl: OK! Logged in ✅
-    Pearl->>Jim: 2. Checkout Cart!
-    Note over Jim: Checks Server 2's LOCAL RAM → Empty!
-    Jim-->>Pearl: ❌ 401 Unauthorized! "Who are you?!"
+    rect rgb(255, 255, 255)
+        Note over SB,Jim: ❌ STATEFUL SERVERS (Private Apron Pockets!)
+        Pearl->>SB: 1. Login + Add 2 Patties to Cart
+        Note over SB: Writes Pearl's session into<br/>Server 1's LOCAL RAM
+        SB-->>Pearl: OK! Logged in ✅
+        Pearl->>Jim: 2. Checkout Cart!
+        Note over Jim: Checks Server 2's LOCAL RAM → Empty!
+        Jim-->>Pearl: ❌ 401 Unauthorized! "Who are you?!"
+    end
 ```
 
 | 🍔 Bikini Bottom Story | 💻 Engineering Term | 🧠 What It Means |
@@ -90,10 +95,14 @@ Why this shortcut quickly blew up:
 ### 🔧 Tech Review: `Sticky Sessions (Session Affinity)`
 
 ```mermaid
-%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff", "clusterBkg": "#f8fafc", "clusterBorder": "#94a3b8", "edgeLabelBackground": "#ffffff"}}}%%
 flowchart LR
-    P1["🐋 Pearl + 40 Friends"] -->|"Pinned via Cookie"| SB["🧽 Server 1 (OVERLOADED! 🔥)<br/>If it crashes → ALL 41 sessions LOST!"]
-    P2["🐟 2 Quiet Fish"] -->|"Pinned"| JIM["👨‍🍳 Server 2 (Mostly Idle 😴)"]
+    subgraph CANVAS[" "]
+        direction LR
+        P1["🐋 Pearl + 40 Friends"] -->|"Pinned via Cookie"| SB["🧽 Server 1 (OVERLOADED! 🔥)<br/>If it crashes → ALL 41 sessions LOST!"]
+        P2["🐟 2 Quiet Fish"] -->|"Pinned"| JIM["👨‍🍳 Server 2 (Mostly Idle 😴)"]
+    end
+    style CANVAS fill:#ffffff,stroke:#cbd5e1,stroke-width:1px
 ```
 
 | 🍔 Bikini Bottom Story | 💻 Engineering Term | 🧠 What It Means |
@@ -117,15 +126,19 @@ Now:
 ### 🔧 Tech Review: `Shared Session Store (Redis)`
 
 ```mermaid
-%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff", "clusterBkg": "#f8fafc", "clusterBorder": "#94a3b8", "edgeLabelBackground": "#ffffff"}}}%%
 flowchart LR
-    PEARL["🐋 Pearl (Sends Cookie: session_9021)"] -->|"Req 1"| S1["🧽 Server 1 (Stateless)"]
-    PEARL -->|"Req 2"| S2["👨‍🍳 Server 2 (Stateless)"]
-    PEARL -->|"Req 3"| S3["🐿️ Server 3 (Stateless)"]
+    subgraph CANVAS[" "]
+        direction LR
+        PEARL["🐋 Pearl (Sends Cookie: session_9021)"] -->|"Req 1"| S1["🧽 Server 1 (Stateless)"]
+        PEARL -->|"Req 2"| S2["👨‍🍳 Server 2 (Stateless)"]
+        PEARL -->|"Req 3"| S3["🐿️ Server 3 (Stateless)"]
 
-    S1 <-->|"Read/Write in <1ms"| REDIS[("🧲 Shared Session Store<br/>(Redis In-Memory DB)<br/>session_9021 → Pearl VIP")]
-    S2 <-->|"Read/Write in <1ms"| REDIS
-    S3 <-->|"Read/Write in <1ms"| REDIS
+        S1 <-->|"Read/Write in <1ms"| REDIS[("🧲 Shared Session Store<br/>(Redis In-Memory DB)<br/>session_9021 → Pearl VIP")]
+        S2 <-->|"Read/Write in <1ms"| REDIS
+        S3 <-->|"Read/Write in <1ms"| REDIS
+    end
+    style CANVAS fill:#ffffff,stroke:#cbd5e1,stroke-width:1px
 ```
 
 | 🍔 Bikini Bottom Story | 💻 Engineering Term | 🧠 What It Means |
@@ -149,25 +162,26 @@ So Sandy invented a second way to prove who you are without ever looking at the 
 ### 🔧 Tech Review: `Session-Based Auth` vs. `JWT (Token-Based Auth)`
 
 ```mermaid
-%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff", "clusterBkg": "#f8fafc", "clusterBorder": "#94a3b8", "edgeLabelBackground": "#ffffff"}}}%%
 sequenceDiagram
     participant C as 🐋 Client
     participant S as 👨‍🍳 Any App Server
     participant R as 🧲 Redis (Wall Board)
+    rect rgb(255, 255, 255)
+        rect rgb(235, 245, 255)
+            Note over C,R: 🎟️ Option A: Session Cookie + Redis (Stateful Auth)
+            C->>S: Request + Cookie: sid=9021
+            S->>R: Lookup sid=9021
+            R-->>S: { user: "Pearl", role: "VIP" }
+            S-->>C: 200 OK (Instant logout possible by deleting from Redis!)
+        end
 
-    rect rgb(235, 245, 255)
-        Note over C,R: 🎟️ Option A: Session Cookie + Redis (Stateful Auth)
-        C->>S: Request + Cookie: sid=9021
-        S->>R: Lookup sid=9021
-        R-->>S: { user: "Pearl", role: "VIP" }
-        S-->>C: 200 OK (Instant logout possible by deleting from Redis!)
-    end
-
-    rect rgb(235, 250, 240)
-        Note over C,S: 👑 Option B: JWT Wristband (Stateless Auth)
-        C->>S: Request + Header: Bearer <eyJ...Payload...Signature>
-        Note over S: Verifies cryptographic signature using Secret Key<br/>(Zero DB / Redis lookup!)
-        S-->>C: 200 OK (Valid until Expiry!)
+        rect rgb(235, 250, 240)
+            Note over C,S: 👑 Option B: JWT Wristband (Stateless Auth)
+            C->>S: Request + Header: Bearer <eyJ...Payload...Signature>
+            Note over S: Verifies cryptographic signature using Secret Key<br/>(Zero DB / Redis lookup!)
+            S-->>C: 200 OK (Valid until Expiry!)
+        end
     end
 ```
 
@@ -183,18 +197,22 @@ sequenceDiagram
 ## 🗺️ Summary: How Stateless Scaling Unlocks Growth
 
 ```mermaid
-%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff", "clusterBkg": "#f8fafc", "clusterBorder": "#94a3b8", "edgeLabelBackground": "#ffffff"}}}%%
 flowchart LR
-    U["🐟 10,000 Anchovies"] --> POOL
+    subgraph CANVAS[" "]
+        direction LR
+        U["🐟 10,000 Anchovies"] --> POOL
 
-    subgraph POOL["➡️ Horizontally Scaled Stateless Fleet (Auto-Scalable!)"]
-        S1["🧽 Server 1"]
-        S2["👨‍🍳 Server 2"]
-        S3["🐿️ Server 3"]
+        subgraph POOL["➡️ Horizontally Scaled Stateless Fleet (Auto-Scalable!)"]
+            S1["🧽 Server 1"]
+            S2["👨‍🍳 Server 2"]
+            S3["🐿️ Server 3"]
+        end
+
+        POOL <-->|"Sessions (if Stateful Auth)"| REDIS[("🧲 Redis Cluster")]
+        POOL -.->|"Or verify JWT locally (0 hops!)"| JWT["👑 Cryptographic Signature Check"]
     end
-
-    POOL <-->|"Sessions (if Stateful Auth)"| REDIS[("🧲 Redis Cluster")]
-    POOL -.->|"Or verify JWT locally (0 hops!)"| JWT["👑 Cryptographic Signature Check"]
+    style CANVAS fill:#ffffff,stroke:#cbd5e1,stroke-width:1px
 ```
 
 ### 🌍 Real-World Examples

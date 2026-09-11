@@ -23,14 +23,18 @@ Exhausted, Squidward hammered **5 strict Order Slip rules** onto the wooden boat
 ### 🔧 Tech Review: `HTTP Verbs` & `Idempotency`
 
 ```mermaid
-%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff", "clusterBkg": "#f8fafc", "clusterBorder": "#94a3b8", "edgeLabelBackground": "#ffffff"}}}%%
 flowchart LR
-    FISH["🐟 Customer"] --> SQ["🐙 Squidward's Boat Counter (API)"]
-    SQ -->|"GET (Just looking)"| A1["📖 Show Galley Grub Menu<br/>✅ Safe & Idempotent"]
-    SQ -->|"POST (Create new!)"| A2["🍔 Cook a Brand-New Patty<br/>⚠️ NOT Idempotent (2 taps = 2 patties!)"]
-    SQ -->|"PUT (Replace all)"| A3["🔄 Replace Entire Meal Box<br/>✅ Idempotent"]
-    SQ -->|"PATCH (Tiny tweak)"| A4["🥒 Change ONLY Pickles<br/>✅ Usually Idempotent"]
-    SQ -->|"DELETE (Remove)"| A5["🗑️ Cancel Order #42<br/>✅ Idempotent"]
+    subgraph CANVAS[" "]
+        direction LR
+        FISH["🐟 Customer"] --> SQ["🐙 Squidward's Boat Counter (API)"]
+        SQ -->|"GET (Just looking)"| A1["📖 Show Galley Grub Menu<br/>✅ Safe & Idempotent"]
+        SQ -->|"POST (Create new!)"| A2["🍔 Cook a Brand-New Patty<br/>⚠️ NOT Idempotent (2 taps = 2 patties!)"]
+        SQ -->|"PUT (Replace all)"| A3["🔄 Replace Entire Meal Box<br/>✅ Idempotent"]
+        SQ -->|"PATCH (Tiny tweak)"| A4["🥒 Change ONLY Pickles<br/>✅ Usually Idempotent"]
+        SQ -->|"DELETE (Remove)"| A5["🗑️ Cancel Order #42<br/>✅ Idempotent"]
+    end
+    style CANVAS fill:#ffffff,stroke:#cbd5e1,stroke-width:1px
 ```
 
 | 💻 HTTP Verb | 🐙 Krusty Krab Action | 🔁 Idempotent? | 🧠 Plain-English Rule |
@@ -50,13 +54,17 @@ Squidward hates giving long speeches. Instead of explaining every single problem
 ### 🔧 Tech Review: `HTTP Status Codes`
 
 ```mermaid
-%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff", "clusterBkg": "#f8fafc", "clusterBorder": "#94a3b8", "edgeLabelBackground": "#ffffff"}}}%%
 flowchart TD
-    REQ["🐟 Customer Request Arrives at Counter"] --> SQ["🐙 Squidward Inspects Request"]
-    SQ --> C2["🟢 2xx Success<br/>200 OK • 201 Created"]
-    SQ --> C3["🔵 3xx Redirect / Cache<br/>301 Moved • 304 Not Modified"]
-    SQ --> C4["🟡 4xx Client Error (Your Fault!)<br/>400 Bad Input • 401 Unauth<br/>403 Forbidden • 404 Not Found • 429 Too Many"]
-    SQ --> C5["🔴 5xx Server Error (Our Fault!)<br/>500 Crash • 502 Bad Gateway<br/>503 Unavailable • 504 Timeout"]
+    subgraph CANVAS[" "]
+        direction TB
+        REQ["🐟 Customer Request Arrives at Counter"] --> SQ["🐙 Squidward Inspects Request"]
+        SQ --> C2["🟢 2xx Success<br/>200 OK • 201 Created"]
+        SQ --> C3["🔵 3xx Redirect / Cache<br/>301 Moved • 304 Not Modified"]
+        SQ --> C4["🟡 4xx Client Error (Your Fault!)<br/>400 Bad Input • 401 Unauth<br/>403 Forbidden • 404 Not Found • 429 Too Many"]
+        SQ --> C5["🔴 5xx Server Error (Our Fault!)<br/>500 Crash • 502 Bad Gateway<br/>503 Unavailable • 504 Timeout"]
+    end
+    style CANVAS fill:#ffffff,stroke:#cbd5e1,stroke-width:1px
 ```
 
 | 📟 Code | 🏷️ Official Name | 🐙 What Squidward Actually Says | 🌍 Real-World Example |
@@ -87,16 +95,20 @@ As the Krusty Krab grew smarter, Squidward and SpongeBob realized **one ordering
 ### 🔧 Tech Review: `REST` vs. `GraphQL` vs. `gRPC`
 
 ```mermaid
-%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff", "clusterBkg": "#f8fafc", "clusterBorder": "#94a3b8", "edgeLabelBackground": "#ffffff"}}}%%
 flowchart LR
-    subgraph PUBLIC["🌊 Outside Counter (Customers → Krusty Krab)"]
-        R["🐟 Everyday Fish"] -->|"Fixed Menu URLs<br/>(JSON)"| REST["📋 REST API<br/>/patties • /orders • /drinks"]
-        G["🐋 Pearl's Squad"] -->|"1 Custom Checklist<br/>(Exact fields only!)"| GQL["🎯 GraphQL<br/>Single /graphql endpoint"]
-    end
+    subgraph CANVAS[" "]
+        direction LR
+        subgraph PUBLIC["🌊 Outside Counter (Customers → Krusty Krab)"]
+            R["🐟 Everyday Fish"] -->|"Fixed Menu URLs<br/>(JSON)"| REST["📋 REST API<br/>/patties • /orders • /drinks"]
+            G["🐋 Pearl's Squad"] -->|"1 Custom Checklist<br/>(Exact fields only!)"| GQL["🎯 GraphQL<br/>Single /graphql endpoint"]
+        end
 
-    subgraph INTERNAL["🔥 Inside the Kitchen (Staff ↔ Staff Tablets)"]
-        T1["🐙 Register Tablet"] <-->|"Ultra-fast Binary<br/>Protobuf over HTTP/2"| T2["🧽 Grill Tablet (gRPC)"]
+        subgraph INTERNAL["🔥 Inside the Kitchen (Staff ↔ Staff Tablets)"]
+            T1["🐙 Register Tablet"] <-->|"Ultra-fast Binary<br/>Protobuf over HTTP/2"| T2["🧽 Grill Tablet (gRPC)"]
+        end
     end
+    style CANVAS fill:#ffffff,stroke:#cbd5e1,stroke-width:1px
 ```
 
 | Feature | 📋 REST (Standard Menu) | 🎯 GraphQL (Pearl's Checklist) | ⚡ gRPC (Kitchen Tablets) |
@@ -123,43 +135,44 @@ Watch the **4 evolutions** of solving *"Is it ready yet?!"*:
 ### 🔧 Tech Review: `Short Polling`, `Long Polling`, `SSE`, and `WebSockets`
 
 ```mermaid
-%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff", "clusterBkg": "#f8fafc", "clusterBorder": "#94a3b8", "edgeLabelBackground": "#ffffff"}}}%%
 sequenceDiagram
     participant C as 🐟 Client
     participant S as 🐙 Server
+    rect rgb(255, 255, 255)
+        rect rgb(255, 240, 240)
+            Note over C,S: 1️⃣ Short Polling ("Ready yet?" every 5s — Chatty & Wasteful!)
+            C->>S: Ready yet?
+            S-->>C: No.
+            C->>S: Ready yet?
+            S-->>C: No.
+            C->>S: Ready yet?
+            S-->>C: YES! 🍔
+        end
 
-    rect rgb(255, 240, 240)
-        Note over C,S: 1️⃣ Short Polling ("Ready yet?" every 5s — Chatty & Wasteful!)
-        C->>S: Ready yet?
-        S-->>C: No.
-        C->>S: Ready yet?
-        S-->>C: No.
-        C->>S: Ready yet?
-        S-->>C: YES! 🍔
-    end
+        rect rgb(255, 250, 235)
+            Note over C,S: 2️⃣ Long Polling (Hold open until ready!)
+            C->>S: Tell me when ready...
+            Note over S: Holds connection quietly until patty finishes
+            S-->>C: YES! 🍔 (Connection closes; client opens a new one)
+        end
 
-    rect rgb(255, 250, 235)
-        Note over C,S: 2️⃣ Long Polling (Hold open until ready!)
-        C->>S: Tell me when ready...
-        Note over S: Holds connection quietly until patty finishes
-        S-->>C: YES! 🍔 (Connection closes; client opens a new one)
-    end
+        rect rgb(235, 250, 240)
+            Note over C,S: 3️⃣ SSE — Server-Sent Events (One-Way Live Board!)
+            C->>S: Subscribe to live order board
+            S-->>C: Event 1: 🔥 Grilling...
+            S-->>C: Event 2: 📦 Packing...
+            S-->>C: Event 3: ✅ Ready for pickup!
+        end
 
-    rect rgb(235, 250, 240)
-        Note over C,S: 3️⃣ SSE — Server-Sent Events (One-Way Live Board!)
-        C->>S: Subscribe to live order board
-        S-->>C: Event 1: 🔥 Grilling...
-        S-->>C: Event 2: 📦 Packing...
-        S-->>C: Event 3: ✅ Ready for pickup!
-    end
-
-    rect rgb(235, 245, 255)
-        Note over C,S: 4️⃣ WebSockets (Two-Way Walkie-Talkie!)
-        C->>S: Upgrade to permanent two-way channel
-        S-->>C: Connected! 🎙️
-        S-->>C: 🚗 Rider at Coral Street
-        C->>S: 💬 "Leave at the pineapple gate!"
-        S-->>C: 💬 "Got it, arriving in 1 min!"
+        rect rgb(235, 245, 255)
+            Note over C,S: 4️⃣ WebSockets (Two-Way Walkie-Talkie!)
+            C->>S: Upgrade to permanent two-way channel
+            S-->>C: Connected! 🎙️
+            S-->>C: 🚗 Rider at Coral Street
+            C->>S: 💬 "Leave at the pineapple gate!"
+            S-->>C: 💬 "Got it, arriving in 1 min!"
+        end
     end
 ```
 
@@ -176,18 +189,19 @@ Should Mr. Krabs keep calling the Bank every 2 seconds asking *"Did Patrick's �
 ### 🔧 Tech Review: `Webhooks`
 
 ```mermaid
-%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff", "clusterBkg": "#f8fafc", "clusterBorder": "#94a3b8", "edgeLabelBackground": "#ffffff"}}}%%
 sequenceDiagram
     autonumber
     participant Fish as 🐟 Customer
     participant KK as 🦀 Krusty Krab Server
     participant Bank as 🏦 Razorpay / Bank Server
-
-    Fish->>Bank: Pays ₹250 via UPI
-    Note over KK: Krusty Krab does NOT keep polling the Bank!
-    Bank->>KK: 🔔 POST /webhooks/payment-success<br/>(Signed Receipt: Order #108 PAID!)
-    KK-->>Bank: 200 OK ("Got it, thanks!")
-    Note over KK: Immediately sends Order #108 to SpongeBob's grill! 🍔
+    rect rgb(255, 255, 255)
+        Fish->>Bank: Pays ₹250 via UPI
+        Note over KK: Krusty Krab does NOT keep polling the Bank!
+        Bank->>KK: 🔔 POST /webhooks/payment-success<br/>(Signed Receipt: Order #108 PAID!)
+        KK-->>Bank: 200 OK ("Got it, thanks!")
+        Note over KK: Immediately sends Order #108 to SpongeBob's grill! 🍔
+    end
 ```
 
 > **Anti-Plankton Webhook Rule:** Always verify the cryptographic **HMAC Webhook Signature** header — otherwise Plankton can send a fake `POST /webhooks/payment-success` to your server and eat free Krabby Patties forever!
@@ -197,20 +211,24 @@ sequenceDiagram
 ## 🗺️ Summary: The Complete Request & Communication Playbook
 
 ```mermaid
-%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff", "clusterBkg": "#f8fafc", "clusterBorder": "#94a3b8", "edgeLabelBackground": "#ffffff"}}}%%
 flowchart LR
-    subgraph EXT["🌊 Client ↔ Krusty Krab"]
-        A["📋 REST / 🎯 GraphQL<br/>(HTTP Verbs + Status Codes)"]
-        B["📺 SSE (1-Way Live Feed)<br/>🎙️ WebSockets (2-Way Live)"]
-    end
+    subgraph CANVAS[" "]
+        direction LR
+        subgraph EXT["🌊 Client ↔ Krusty Krab"]
+            A["📋 REST / 🎯 GraphQL<br/>(HTTP Verbs + Status Codes)"]
+            B["📺 SSE (1-Way Live Feed)<br/>🎙️ WebSockets (2-Way Live)"]
+        end
 
-    subgraph INT["🔥 Inside Kitchen"]
-        C["⚡ gRPC<br/>(Ultra-Fast Staff Tablets)"]
-    end
+        subgraph INT["🔥 Inside Kitchen"]
+            C["⚡ gRPC<br/>(Ultra-Fast Staff Tablets)"]
+        end
 
-    subgraph THIRD["🏦 External Partners"]
-        D["🔔 Webhooks<br/>(Bank/Payment Push Events)"]
+        subgraph THIRD["🏦 External Partners"]
+            D["🔔 Webhooks<br/>(Bank/Payment Push Events)"]
+        end
     end
+    style CANVAS fill:#ffffff,stroke:#cbd5e1,stroke-width:1px
 ```
 
 ### 🌍 Real-World Systems Using These Exact Protocols

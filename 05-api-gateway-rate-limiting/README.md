@@ -23,23 +23,27 @@ Suddenly, a massive mess broke out inside the restaurant!
 ### 🔧 Tech Review: `API Gateway` & `SSL/TLS Termination`
 
 ```mermaid
-%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff", "clusterBkg": "#f8fafc", "clusterBorder": "#94a3b8", "edgeLabelBackground": "#ffffff"}}}%%
 flowchart LR
-    C["🐟 Customers<br/>(HTTPS Encrypted 🔒)"] --> GW
+    subgraph CANVAS[" "]
+        direction LR
+        C["🐟 Customers<br/>(HTTPS Encrypted 🔒)"] --> GW
 
-    subgraph GW["🏛️ API Gateway (Grand Front Desk)"]
-        TLS["🔓 SSL/TLS Termination<br/>(Decrypts HTTPS once!)"]
-        AUTH["🪪 Auth & Permissions"]
-        RL["🦞 Rate Limiter"]
-        ROUTE["🧭 Route & Aggregate"]
-        TLS --> AUTH --> RL --> ROUTE
-    end
+        subgraph GW["🏛️ API Gateway (Grand Front Desk)"]
+            TLS["🔓 SSL/TLS Termination<br/>(Decrypts HTTPS once!)"]
+            AUTH["🪪 Auth & Permissions"]
+            RL["🦞 Rate Limiter"]
+            ROUTE["🧭 Route & Aggregate"]
+            TLS --> AUTH --> RL --> ROUTE
+        end
 
-    subgraph PRIV["🔒 Private Internal Network (Fast Plain HTTP / gRPC)"]
-        ROUTE -->|"/patties"| S1["🍔 Grill Service"]
-        ROUTE -->|"/shakes"| S2["🥤 Shake Service"]
-        ROUTE -->|"/merch"| S3["👕 Merch Service"]
+        subgraph PRIV["🔒 Private Internal Network (Fast Plain HTTP / gRPC)"]
+            ROUTE -->|"/patties"| S1["🍔 Grill Service"]
+            ROUTE -->|"/shakes"| S2["🥤 Shake Service"]
+            ROUTE -->|"/merch"| S3["👕 Merch Service"]
+        end
     end
+    style CANVAS fill:#ffffff,stroke:#cbd5e1,stroke-width:1px
 ```
 
 > **Quick Distinction:** A Load Balancer mainly splits traffic across identical copies of a service; an **API Gateway** sits in front of many different microservices acting as the security, auth, rate-limiting, and routing brain!
@@ -64,21 +68,22 @@ Now that everyone passes through the Grand Front Desk, the receptionist needs to
 ### 🔧 Tech Review: `Authentication` (`Basic`, `Bearer`, `JWT`, `OAuth 2.0`, & `SSO`)
 
 ```mermaid
-%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff", "clusterBkg": "#f8fafc", "clusterBorder": "#94a3b8", "edgeLabelBackground": "#ffffff"}}}%%
 sequenceDiagram
     autonumber
     participant Pearl as 🐋 User (Pearl)
     participant KK as 🍔 Krusty Krab App
     participant TownHall as 🏛️ Identity Provider (Google / Town Hall)
-
-    Note over Pearl,TownHall: 🔑 OAuth 2.0 + OIDC (SSO Valet Key Flow!)
-    Pearl->>KK: Clicks "Sign in with Bikini Bottom ID"
-    KK-->>Pearl: Redirects to Town Hall Login Page
-    Pearl->>TownHall: Enters Password + Clicks "Allow Krusty Krab"
-    TownHall-->>Pearl: Redirects back with temporary Authorization Code
-    KK->>TownHall: Exchanges Code + App Secret (back-channel!)
-    TownHall-->>KK: Returns ID Token (Who Pearl is) + Access Token (Valet Key)
-    KK-->>Pearl: Welcome Pearl! Logged in without ever seeing your password! ✅
+    rect rgb(255, 255, 255)
+        Note over Pearl,TownHall: 🔑 OAuth 2.0 + OIDC (SSO Valet Key Flow!)
+        Pearl->>KK: Clicks "Sign in with Bikini Bottom ID"
+        KK-->>Pearl: Redirects to Town Hall Login Page
+        Pearl->>TownHall: Enters Password + Clicks "Allow Krusty Krab"
+        TownHall-->>Pearl: Redirects back with temporary Authorization Code
+        KK->>TownHall: Exchanges Code + App Secret (back-channel!)
+        TownHall-->>KK: Returns ID Token (Who Pearl is) + Access Token (Valet Key)
+        KK-->>Pearl: Welcome Pearl! Logged in without ever seeing your password! ✅
+    end
 ```
 
 | 💻 Auth Type | 🍔 Bikini Bottom Analogy | 🧠 How It Works & Real-World Usage |
@@ -110,12 +115,16 @@ Deciding what an authenticated person is allowed to do is the second checkpoint,
 ### 🔧 Tech Review: `Authorization` (`RBAC`, `ABAC`, & `ACL`)
 
 ```mermaid
-%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff", "clusterBkg": "#f8fafc", "clusterBorder": "#94a3b8", "edgeLabelBackground": "#ffffff"}}}%%
 flowchart LR
-    USER["🪪 Authenticated User<br/>(AuthN Passed ✅)"] --> AUTHZ{"🗝️ Authorization Check (AuthZ)<br/>What are they allowed to touch?"}
-    AUTHZ -->|"Job Title?"| RBAC["🏷️ RBAC<br/>Role → Permissions<br/>(Admin / Staff / Customer)"]
-    AUTHZ -->|"Context + Rules?"| ABAC["⚙️ ABAC<br/>User + Time + Region +<br/>Resource Attributes"]
-    AUTHZ -->|"Specific File List?"| ACL["📋 ACL<br/>Per-Object Guest List<br/>(Google Docs Share List)"]
+    subgraph CANVAS[" "]
+        direction LR
+        USER["🪪 Authenticated User<br/>(AuthN Passed ✅)"] --> AUTHZ{"🗝️ Authorization Check (AuthZ)<br/>What are they allowed to touch?"}
+        AUTHZ -->|"Job Title?"| RBAC["🏷️ RBAC<br/>Role → Permissions<br/>(Admin / Staff / Customer)"]
+        AUTHZ -->|"Context + Rules?"| ABAC["⚙️ ABAC<br/>User + Time + Region +<br/>Resource Attributes"]
+        AUTHZ -->|"Specific File List?"| ACL["📋 ACL<br/>Per-Object Guest List<br/>(Google Docs Share List)"]
+    end
+    style CANVAS fill:#ffffff,stroke:#cbd5e1,stroke-width:1px
 ```
 
 | 💻 Model | 🍔 Analogy | 🧠 How It Decides | 🌍 Real-World Example |
@@ -148,12 +157,16 @@ Larry experiments with **5 famous counting methods**—watch how each one fixes 
 ### 🔧 Tech Review: `Rate Limiting Algorithms` & `Distributed Redis Counters`
 
 ```mermaid
-%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff", "clusterBkg": "#f8fafc", "clusterBorder": "#94a3b8", "edgeLabelBackground": "#ffffff"}}}%%
 flowchart LR
-    REQ["📨 Incoming Requests"] --> GW["🦞 API Gateway Rate Limiter"]
-    GW <-->|"Atomic Counters<br/>(Shared across all Gateways!)"| REDIS[("🧲 Redis Cluster<br/>(Lua Script / INCR + EXPIRE)")]
-    GW -->|"✅ Within Quota"| APP["🍔 Backend Services"]
-    GW -.->|"🚫 Quota Exceeded"| REJ["❌ HTTP 429 Too Many Requests<br/>Header: Retry-After: 10"]
+    subgraph CANVAS[" "]
+        direction LR
+        REQ["📨 Incoming Requests"] --> GW["🦞 API Gateway Rate Limiter"]
+        GW <-->|"Atomic Counters<br/>(Shared across all Gateways!)"| REDIS[("🧲 Redis Cluster<br/>(Lua Script / INCR + EXPIRE)")]
+        GW -->|"✅ Within Quota"| APP["🍔 Backend Services"]
+        GW -.->|"🚫 Quota Exceeded"| REJ["❌ HTTP 429 Too Many Requests<br/>Header: Retry-After: 10"]
+    end
+    style CANVAS fill:#ffffff,stroke:#cbd5e1,stroke-width:1px
 ```
 
 | 💻 Algorithm | 🦞 Larry's Method | ✅ Superpower | ⚠️ Trade-Off / Flaw |
@@ -169,20 +182,24 @@ flowchart LR
 ## 🗺️ Summary: The Complete Gatekeeper Shield
 
 ```mermaid
-%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff", "clusterBkg": "#f8fafc", "clusterBorder": "#94a3b8", "edgeLabelBackground": "#ffffff"}}}%%
 flowchart LR
-    U["🐟 Users / 🦠 Plankton Bots"] -->|"HTTPS (Port 443)"| GW
+    subgraph CANVAS[" "]
+        direction LR
+        U["🐟 Users / 🦠 Plankton Bots"] -->|"HTTPS (Port 443)"| GW
 
-    subgraph GW["🏛️ API Gateway Cluster (Redundant)"]
-        S1["1. 🔓 TLS Termination"] --> S2["2. 🦞 Rate Limiter<br/>(Checks Shared Redis)"]
-        S2 --> S3["3. 🪪 AuthN<br/>(JWT / OAuth2 / SSO)"]
-        S3 --> S4["4. 🗝️ AuthZ<br/>(RBAC / ABAC / ACL)"]
+        subgraph GW["🏛️ API Gateway Cluster (Redundant)"]
+            S1["1. 🔓 TLS Termination"] --> S2["2. 🦞 Rate Limiter<br/>(Checks Shared Redis)"]
+            S2 --> S3["3. 🪪 AuthN<br/>(JWT / OAuth2 / SSO)"]
+            S3 --> S4["4. 🗝️ AuthZ<br/>(RBAC / ABAC / ACL)"]
+        end
+
+        S4 -->|"✅ Clean, Trusted, Throttled"| LB["🐙 Internal Load Balancer / Services"]
+        S2 -.->|"🚫 Spammer"| R429["429 Too Many Requests"]
+        S3 -.->|"🚫 No ID"| R401["401 Unauthorized"]
+        S4 -.->|"🚫 No Permission"| R403["403 Forbidden"]
     end
-
-    S4 -->|"✅ Clean, Trusted, Throttled"| LB["🐙 Internal Load Balancer / Services"]
-    S2 -.->|"🚫 Spammer"| R429["429 Too Many Requests"]
-    S3 -.->|"🚫 No ID"| R401["401 Unauthorized"]
-    S4 -.->|"🚫 No Permission"| R403["403 Forbidden"]
+    style CANVAS fill:#ffffff,stroke:#cbd5e1,stroke-width:1px
 ```
 
 ### 🌍 Real-World Examples

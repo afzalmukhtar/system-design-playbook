@@ -21,13 +21,17 @@ The Krusty Krab is now a global chain—until a brutal underwater monsoon hits!
 ### 🔧 Tech Review: Circuit Breaker, CAP Theorem, & Distributed Transactions
 
 ```mermaid
-%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff", "clusterBkg": "#f8fafc", "clusterBorder": "#94a3b8", "edgeLabelBackground": "#ffffff"}}}%%
 stateDiagram-v2
-    [*] --> CLOSED
-    CLOSED --> OPEN: Failure rate > 50%<br/>(Trip Breaker! Fail Fast!)
-    OPEN --> HALF_OPEN: Cooldown timer expires (30s)
-    HALF_OPEN --> CLOSED: 1–2 test requests SUCCEED ✅
-    HALF_OPEN --> OPEN: Test request FAILS ❌
+    classDef canvas fill:#ffffff,stroke:#cbd5e1,stroke-width:1px,color:#0f172a
+    state " " as CANVAS {
+        [*] --> CLOSED
+        CLOSED --> OPEN: Failure rate > 50%<br/>(Trip Breaker! Fail Fast!)
+        OPEN --> HALF_OPEN: Cooldown timer expires (30s)
+        HALF_OPEN --> CLOSED: 1–2 test requests SUCCEED ✅
+        HALF_OPEN --> OPEN: Test request FAILS ❌
+    }
+    class CANVAS canvas
 ```
 
 | 💻 Pattern | 🧠 Core Mechanism | 🎯 When to Use / Trade-Off |

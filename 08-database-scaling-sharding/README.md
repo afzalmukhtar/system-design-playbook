@@ -30,13 +30,17 @@ Pearl updates her delivery address to `"Coral Mall"` in the Master Ledger (`12:0
 ### 🔧 Tech Review: `Read Replicas` & `Replication Lag`
 
 ```mermaid
-%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff", "clusterBkg": "#f8fafc", "clusterBorder": "#94a3b8", "edgeLabelBackground": "#ffffff"}}}%%
 flowchart LR
-    APP["🧽 App Servers"] -->|"Writes (INSERT/UPDATE)<br/>+ Read-Your-Own-Writes"| PRIMARY[("👑 Primary DB (Master)<br/>Read + Write")]
-    PRIMARY -.->|"Async WAL Streaming<br/>(⏱️ 50ms–2s Replication Lag)"| R1[("📑 Read Replica 1")]
-    PRIMARY -.->|"Async WAL Streaming"| R2[("📑 Read Replica 2")]
-    PRIMARY -.->|"Async WAL Streaming"| R3[("📑 Read Replica 3")]
-    APP -->|"90% Heavy Reads &<br/>Analytics"| R1 & R2 & R3
+    subgraph CANVAS[" "]
+        direction LR
+        APP["🧽 App Servers"] -->|"Writes (INSERT/UPDATE)<br/>+ Read-Your-Own-Writes"| PRIMARY[("👑 Primary DB (Master)<br/>Read + Write")]
+        PRIMARY -.->|"Async WAL Streaming<br/>(⏱️ 50ms–2s Replication Lag)"| R1[("📑 Read Replica 1")]
+        PRIMARY -.->|"Async WAL Streaming"| R2[("📑 Read Replica 2")]
+        PRIMARY -.->|"Async WAL Streaming"| R3[("📑 Read Replica 3")]
+        APP -->|"90% Heavy Reads &<br/>Analytics"| R1 & R2 & R3
+    end
+    style CANVAS fill:#ffffff,stroke:#cbd5e1,stroke-width:1px
 ```
 
 | 🍔 Bikini Bottom Story | 💻 Engineering Term | 🧠 What It Means |
@@ -71,13 +75,17 @@ Now even the single Master Ledger is physically too small and too slow for all t
 ### 🔧 Tech Review: `Horizontal Sharding` (`Range`, `Hash`, & `Geo/Directory`)
 
 ```mermaid
-%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff", "clusterBkg": "#f8fafc", "clusterBorder": "#94a3b8", "edgeLabelBackground": "#ffffff"}}}%%
 flowchart TD
-    APP["🧽 App Servers / Shard Router"] --> ROUTER{"🧭 Shard Key Lookup<br/>(e.g., user_id or region)"}
-    ROUTER -->|"Shard 1"| S1[("🗄️ Pantry Shard 1<br/>25% of Users + Writes")]
-    ROUTER -->|"Shard 2"| S2[("🗄️ Pantry Shard 2<br/>25% of Users + Writes")]
-    ROUTER -->|"Shard 3"| S3[("🗄️ Pantry Shard 3<br/>25% of Users + Writes")]
-    ROUTER -->|"Shard 4"| S4[("🗄️ Pantry Shard 4<br/>25% of Users + Writes")]
+    subgraph CANVAS[" "]
+        direction TB
+        APP["🧽 App Servers / Shard Router"] --> ROUTER{"🧭 Shard Key Lookup<br/>(e.g., user_id or region)"}
+        ROUTER -->|"Shard 1"| S1[("🗄️ Pantry Shard 1<br/>25% of Users + Writes")]
+        ROUTER -->|"Shard 2"| S2[("🗄️ Pantry Shard 2<br/>25% of Users + Writes")]
+        ROUTER -->|"Shard 3"| S3[("🗄️ Pantry Shard 3<br/>25% of Users + Writes")]
+        ROUTER -->|"Shard 4"| S4[("🗄️ Pantry Shard 4<br/>25% of Users + Writes")]
+    end
+    style CANVAS fill:#ffffff,stroke:#cbd5e1,stroke-width:1px
 ```
 
 | 💻 Strategy | ✅ Superpower | ⚠️ Pain Point | 🎯 Best Fit |
@@ -104,16 +112,20 @@ Once Mr. Krabs slices his Master Ledger into 4 Shards, three famous headaches po
 ### 🔧 Tech Review: `Resharding Pain` & `Hot Shard / Celebrity Problem`
 
 ```mermaid
-%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff", "clusterBkg": "#f8fafc", "clusterBorder": "#94a3b8", "edgeLabelBackground": "#ffffff"}}}%%
 flowchart LR
-    subgraph HOT["💥 Hot Shard (Celebrity Problem)"]
-        FANS["🐟 5M Fans hitting King Neptune"] -->|"All hash to Shard 2!"| SH2["🔥 Shard 2 (100% MELTDOWN!)"]
-    end
+    subgraph CANVAS[" "]
+        direction LR
+        subgraph HOT["💥 Hot Shard (Celebrity Problem)"]
+            FANS["🐟 5M Fans hitting King Neptune"] -->|"All hash to Shard 2!"| SH2["🔥 Shard 2 (100% MELTDOWN!)"]
+        end
 
-    subgraph FIX["✅ Fix: Key Salting + Dedicated VIP Cache"]
-        FANS2["🐟 5M Fans"] --> SALT["🧂 Salt Key: neptune_0..9"]
-        SALT --> D1["🗄️ Shard 1 (10%)"] & D2["🗄️ Shard 2 (10%)"] & D3["🗄️ Shard 3 (10%)"]
+        subgraph FIX["✅ Fix: Key Salting + Dedicated VIP Cache"]
+            FANS2["🐟 5M Fans"] --> SALT["🧂 Salt Key: neptune_0..9"]
+            SALT --> D1["🗄️ Shard 1 (10%)"] & D2["🗄️ Shard 2 (10%)"] & D3["🗄️ Shard 3 (10%)"]
+        end
     end
+    style CANVAS fill:#ffffff,stroke:#cbd5e1,stroke-width:1px
 ```
 
 ---
@@ -141,20 +153,21 @@ Run **5 independent Lock Boxes** across town! To win the lock, SpongeBob must gr
 ### 🔧 Tech Review: `Distributed Locks` (`Redis SET NX PX`, `Redlock`, & `Fencing Tokens`)
 
 ```mermaid
-%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff", "clusterBkg": "#f8fafc", "clusterBorder": "#94a3b8", "edgeLabelBackground": "#ffffff"}}}%%
 sequenceDiagram
     autonumber
     participant W1 as 🧽 Worker 1 (Branch A)
     participant Redis as 🔐 Redis Distributed Lock
     participant W2 as 👨‍🍳 Worker 2 (Branch B)
     participant DB as 🗄️ Storage / Pantry
-
-    W1->>Redis: SET lock:payout_99 "uuid_1" NX PX 10000
-    Redis-->>W1: ✅ OK (Lock Acquired! Fencing Token #42)
-    W2->>Redis: SET lock:payout_99 "uuid_2" NX PX 10000
-    Redis-->>W2: ❌ NIL (Already locked by Worker 1!)
-    W1->>DB: Write with Token #42 ✅
-    W1->>Redis: Atomic Lua Script: IF val == "uuid_1" THEN DEL lock:payout_99 🔓
+    rect rgb(255, 255, 255)
+        W1->>Redis: SET lock:payout_99 "uuid_1" NX PX 10000
+        Redis-->>W1: ✅ OK (Lock Acquired! Fencing Token #42)
+        W2->>Redis: SET lock:payout_99 "uuid_2" NX PX 10000
+        Redis-->>W2: ❌ NIL (Already locked by Worker 1!)
+        W1->>DB: Write with Token #42 ✅
+        W1->>Redis: Atomic Lua Script: IF val == "uuid_1" THEN DEL lock:payout_99 🔓
+    end
 ```
 
 | 💻 Mechanism | 🧠 How It Works | ⚠️ Crucial Safety Detail |
@@ -170,11 +183,15 @@ sequenceDiagram
 Always climb this ladder **IN ORDER** — never jump to Step 4 on Day 1!
 
 ```mermaid
-%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff"}, "themeCSS": "& { background-color: #ffffff; border-radius: 8px; }"}}%%
+%%{init: {"theme": "default", "themeVariables": {"background": "#ffffff", "clusterBkg": "#f8fafc", "clusterBorder": "#94a3b8", "edgeLabelBackground": "#ffffff"}}}%%
 flowchart LR
-    L1["1️⃣ Optimize Queries &<br/>Add B-Tree Indexes"] --> L2["2️⃣ Vertical Scale +<br/>Redis Hot Cache"]
-    L2 --> L3["3️⃣ Add Read Replicas<br/>(Scales 90% Reads!)"]
-    L3 --> L4["4️⃣ Horizontal Sharding<br/>(Last Resort for<br/>Massive Writes / TBs!)"]
+    subgraph CANVAS[" "]
+        direction LR
+        L1["1️⃣ Optimize Queries &<br/>Add B-Tree Indexes"] --> L2["2️⃣ Vertical Scale +<br/>Redis Hot Cache"]
+        L2 --> L3["3️⃣ Add Read Replicas<br/>(Scales 90% Reads!)"]
+        L3 --> L4["4️⃣ Horizontal Sharding<br/>(Last Resort for<br/>Massive Writes / TBs!)"]
+    end
+    style CANVAS fill:#ffffff,stroke:#cbd5e1,stroke-width:1px
 ```
 
 ### 🌍 Real-World Examples
