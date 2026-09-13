@@ -64,15 +64,15 @@ Two headaches popped up right away:
 sequenceDiagram
     autonumber
     participant Fish as 🐟 Client (Patrick's Shell-Phone)
-    participant Note as 📝 Local DNS Cache<br/>(Rock Sticky Note)
+    participant Sticky as 📝 Local DNS Cache<br/>(Rock Sticky Note)
     participant Book as 📖 DNS Resolver<br/>(Bikini Bottom Yellow Pages)
     participant KK as 🍔 Krusty Krab Server<br/>(IP: 34.117.59.81)
     rect rgb(255, 255, 255)
-        Fish->>Note: Do I already know krustykrab.bb?
-        Note-->>Fish: ❌ Not found (or TTL expired!)
+        Fish->>Sticky: Do I already know krustykrab.bb?
+        Sticky-->>Fish: ❌ Not found (or TTL expired!)
         Fish->>Book: What is the address for krustykrab.bb?
         Book-->>Fish: 34.117.59.81 (TTL: 300 seconds)
-        Note over Fish,Note: Saves IP on sticky note for 5 minutes
+        Note over Fish,Sticky: Saves IP on sticky note for 5 minutes
         Fish->>KK: Connects directly to 34.117.59.81
     end
 ```
